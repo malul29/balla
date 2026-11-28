@@ -68,6 +68,12 @@ async function loadUser(req, _res, next) {
   next();
 }
 
+// Roles. admin = everything. keuangan = staff work plus every money screen (tagihan, komisi, pembatalan,
+// keuangan, laporan, gudang values, denda). staff = daily file work, no money figures.
+const ROLES = ['admin', 'keuangan', 'staff'];
+const MONEY_ROLES = ['admin', 'keuangan'];
+const isMoney = (u) => !!u && MONEY_ROLES.includes(u.role);
+
 const requireAuth = (req, _res, next) => (req.user ? next() : next(new HttpError(401, 'Silakan login terlebih dahulu.')));
 const requireRole = (...roles) => (req, _res, next) => {
   if (!req.user) return next(new HttpError(401, 'Silakan login terlebih dahulu.'));
@@ -99,7 +105,7 @@ function loginFailed(ip, u) {
 const loginOk = (ip, u) => fails.delete(key(ip, u));
 
 module.exports = {
-  HttpError, hashPassword, verifyPassword, checkPasswordStrength,
+  HttpError, ROLES, MONEY_ROLES, isMoney, hashPassword, verifyPassword, checkPasswordStrength,
   createSession, destroySession, purgeExpired, setCookie, clearCookie, readCookie, COOKIE,
   loadUser, requireAuth, requireRole, csrfGuard, loginLocked, loginFailed, loginOk,
 };

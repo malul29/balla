@@ -31,12 +31,13 @@ Buka `https://<domain-anda>` dan login dengan akun admin dari `.env`. Sertifikat
 **Langkah pertama setelah login:** menu *Pengguna & Aktivitas* → tambah akun staf/sales, lalu klik *Ubah password* untuk akun admin.
 
 ## 3. Peran
-| | Admin | Staf |
-|---|---|---|
-| Membuat dokumen (SKU, Pemesanan, Kwitansi, Tanda Terima) | ✔ | ✔ |
-| Melihat riwayat dokumen & stok unit | ✔ | ✔ |
-| Tambah/ubah/hapus unit, ubah status stok | ✔ | ✘ |
-| Kelola pengguna, lihat log aktivitas | ✔ | ✘ |
+| | Admin | Keuangan | Staf |
+|---|---|---|---|
+| Membuat dokumen (SKU, Pemesanan, Kwitansi, Tanda Terima), prospek, berkas KPR, progres, gudang (catat mutasi) | ✔ | ✔ | ✔ |
+| Melihat riwayat dokumen & stok unit | ✔ | ✔ | ✔ |
+| Tagihan, Komisi Sales, Pembatalan, Keuangan (kas, SPK), Laporan Penjualan, nilai/harga gudang, denda serah terima | ✔ | ✔ | ✘ |
+| Tambah/ubah unit, ubah status stok, koreksi dokumen, jadikan pemesan, hapus prospek, data master gudang | ✔ | ✘ | ✘ |
+| Kelola pengguna, lihat log aktivitas | ✔ | ✘ | ✘ |
 
 Setiap dokumen mencatat siapa pembuatnya. Akun yang dinonaktifkan atau di-reset passwordnya langsung keluar dari semua sesi.
 

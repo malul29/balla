@@ -16,6 +16,9 @@ async function main() {
   const seeded = await store.seedDefaultUnits();
   if (seeded) console.log(`Stok unit awal dibuat: ${seeded} unit tersedia.`);
 
+  const luas = await store.syncUnitLuas();
+  if (luas) console.log(`Luas tanah diisi untuk ${luas} unit.`);
+
   const app = createApp();
   const server = app.listen(config.port, () => console.log(`Balla → http://localhost:${config.port}`));
 

@@ -3,16 +3,18 @@ const assert = require('node:assert/strict');
 const mp = require('../lib/masterplan');
 
 test('every lot on the plan is known, lot 40 does not exist', () => {
-  const nums = mp.LOTS.map((l) => l.n).sort((a, b) => a - b);
+  const nums = mp.LOTS.map((l) => l.n);
   assert.equal(nums.length, 36);
-  assert.ok(!nums.includes(40) && !nums.includes(4) && !nums.includes(13));
+  assert.ok(['40', '4', '13', '1'].every((n) => !nums.includes(n)) && nums.includes('23B') && nums.includes('22'));
   assert.equal(new Set(nums).size, 36);
 });
 
 test('unit numbers map to lots', () => {
-  assert.equal(mp.lotFor('D-02').n, 2);
-  assert.equal(mp.lotFor('e-26').n, 26);
-  assert.equal(mp.lotFor('P-10').n, 10);
+  assert.equal(mp.lotFor('D-02').n, '2');
+  assert.equal(mp.lotFor('e-26').n, '26');
+  assert.equal(mp.lotFor('P-10').n, '10');
+  assert.equal(mp.lotFor('p-23b').n, '23B');
+  assert.equal(mp.lotFor('P-23').n, '23');
   assert.equal(mp.lotFor('E-40'), null);
   assert.equal(mp.lotFor(''), null);
 });

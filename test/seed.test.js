@@ -19,13 +19,13 @@ before(async () => {
 });
 after(async () => { await require('../src/db').close(); await pg?.stop(); });
 
-test('the template is 36 unique units: 7 Deluxe, 23 Executive, 6 Premiere', () => {
+test('the template is 36 unique units: 14 Deluxe, 15 Executive, 7 Premiere', () => {
   assert.equal(UNITS.length, 36);
   assert.equal(new Set(UNITS.map((u) => u.no_unit.toLowerCase())).size, 36);
   const by = (t) => UNITS.filter((u) => u.type === t).length;
-  assert.deepEqual([by('Deluxe'), by('Executive'), by('Premiere')], [7, 23, 6]);
+  assert.deepEqual([by('Deluxe'), by('Executive'), by('Premiere')], [14, 15, 7]);
   assert.ok(UNITS.every((u) => UNIT_TYPES[u.type]), 'every type is a known unit type');
-  assert.deepEqual(unmapped(), [4, 13, 14, 22, 40], 'the lots that have no unit on the masterplan');
+  assert.deepEqual(unmapped(), [1, 4, 13, 14, 24, 34, 40, 41], 'the lots that have no unit on the masterplan');
 });
 
 test('a fresh database gets the 36 units, all available, once; deleted units stay deleted', async () => {
@@ -35,9 +35,9 @@ test('a fresh database gets the 36 units, all available, once; deleted units sta
   assert.equal(rows.length, 36);
   assert.ok(rows.every((r) => r.status === 'tersedia' && !r.pemesan));
   assert.equal(await store.seedDefaultUnits(), 0, 'a second start adds nothing');
-  await db.query("DELETE FROM units WHERE no_unit = 'D-01'");
+  await db.query("DELETE FROM units WHERE no_unit = 'D-03'");
   assert.equal(await store.seedDefaultUnits(), 0);
-  assert.equal((await db.query("SELECT count(*)::int n FROM units WHERE no_unit = 'D-01'")).rows[0].n, 0, 'an admin deletion is not undone by a restart');
+  assert.equal((await db.query("SELECT count(*)::int n FROM units WHERE no_unit = 'D-03'")).rows[0].n, 0, 'an admin deletion is not undone by a restart');
 });
 
 test('an installation that already has units is left alone (the marker is still set)', async () => {
@@ -47,4 +47,14 @@ test('an installation that already has units is left alone (the marker is still 
   assert.equal(await store.seedDefaultUnits(), 0);
   assert.equal((await db.query('SELECT count(*)::int n FROM units')).rows[0].n, 1);
   assert.equal((await db.query("SELECT count(*)::int n FROM counters WHERE name = 'seed-units'")).rows[0].n, 1);
+});
+
+test('land area comes from the spreadsheet, per lot', async () => {
+  const db = require('../src/db'), store = require('../src/store');
+  await db.query("INSERT INTO units (no_unit, type) VALUES ('P-09', 'Premiere'), ('E-39B', 'Executive') ON CONFLICT DO NOTHING");
+  assert.ok(await store.syncUnitLuas() >= 2);
+  const luas = async (no) => (await db.query('SELECT luas_tanah FROM units WHERE no_unit = $1', [no])).rows[0].luas_tanah;
+  assert.equal(await luas('P-09'), '91,56');
+  assert.equal(await luas('E-39B'), '68,25');
+  assert.equal(await store.syncUnitLuas(), 0, 'a second run changes nothing');
 });

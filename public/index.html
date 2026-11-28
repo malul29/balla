@@ -110,7 +110,8 @@
   aside footer .me { display:flex; flex-direction:column; gap:1px; margin-bottom:6px; } aside footer .me b { color:var(--ink); font-size:13px; } aside footer .me span { text-transform:capitalize; }
   .me-actions { display:flex; gap:12px; } .me-actions .link { padding:0; font-size:12px; }
   body.role-staff .admin-only { display:none !important; }
-  body:not(.is-admin) #us, body:not(.is-admin) #lp, body:not(.is-admin) #pt, body:not(.is-admin) #km, body:not(.is-admin) #kn { display:none !important; } /* admin-only page: never shown to staff, nor before the user is known */
+  body:not(.is-money) .money-only { display:none !important; }
+  body:not(.is-admin) #us, body:not(.is-money) #lp, body:not(.is-money) #pt, body:not(.is-money) #km, body:not(.is-money) #kn { display:none !important; } /* admin-only page: never shown to staff, nor before the user is known */
   dialog form { display:block; } /* the global `form { display:none }` is only for the document forms */
   dialog { border:1px solid var(--line); border-radius:14px; padding:22px; width:min(380px, 92vw); } dialog::backdrop { background:rgba(15,20,17,.4); }
   dialog h3 { margin:0 0 14px; font-size:16px; } dialog label { grid-template-columns:1fr; gap:4px; margin-bottom:12px; }
@@ -124,6 +125,7 @@
   .tbl { width:100%; border-collapse:collapse; font-size:13px; }
   .tbl th { text-align:left; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--mute); background:#f8faf8; padding:10px 12px; white-space:nowrap; }
   .tbl td { padding:9px 12px; border-top:1px solid var(--line); vertical-align:middle; }
+  .tbl .mute { color:var(--mute); } .tbl small { font-size:11.5px; }
   .tbl .r { text-align:right; } .tbl td.mono { font-variant-numeric:tabular-nums; white-space:nowrap; }
   .tbl select { width:auto; min-width:108px; padding:5px 30px 5px 10px; font-size:12.5px; border-radius:7px; cursor:pointer; background-position:right 9px center; background-size:14px; background-repeat:no-repeat; }
   .tbl select:disabled { cursor:default; opacity:.7; }
@@ -784,15 +786,15 @@
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5v11H3z"/><path d="M7 20v-7h10v7"/><path d="M7 16.5h10"/></svg>
         <b>Gudang &amp; Material</b>
       </button>
-      <button data-t="lp" class="admin-only">
+      <button data-t="lp" class="money-only">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M12 16V7"/><path d="M16 16v-8"/></svg>
         <b>Laporan Penjualan</b>
       </button>
-      <button data-t="pt" class="admin-only">
+      <button data-t="pt" class="money-only">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg>
         <b>Tagihan</b>
       </button>
-      <button data-t="km" class="admin-only">
+      <button data-t="km" class="money-only">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 1.8-1.3 1.6-3 2.2-3 1.1-3 2.2 1.3 1.8 3 1.8 3-.8 3-1.8"/><path d="M12 6v1.7M12 16.3V18"/></svg>
         <b>Komisi Sales</b>
       </button>
@@ -1150,7 +1152,7 @@
     <form class="inline-form" id="usForm">
       <label>Username<input name="username" required minlength="3" autocomplete="off"></label>
       <label>Nama lengkap<input name="name" required autocomplete="off"></label>
-      <label>Peran<select name="role"><option value="staff">Staf</option><option value="admin">Admin</option></select></label>
+      <label>Peran<select name="role"><option value="staff">Staf</option><option value="keuangan">Keuangan</option><option value="admin">Admin</option></select></label>
       <label>Password awal<input name="password" type="text" required minlength="8" autocomplete="off" placeholder="min. 8 karakter"></label>
       <button class="go" type="submit">Tambah</button>
     </form>
@@ -1168,25 +1170,16 @@
         <div class="pr-bar st-bar">
           <div class="vx-seg" id="stSeg" role="group" aria-label="Status"><button type="button" class="on" data-f="">Semua</button><button type="button" data-f="tersedia">Tersedia</button><button type="button" data-f="dipesan">Dipesan</button><button type="button" data-f="terjual">Terjual</button></div>
           <select id="stT" class="pillsel" aria-label="Type"><option value="">Semua type</option><option>Deluxe</option><option>Executive</option><option>Premiere</option></select>
-          <button type="button" class="go admin-only" id="stAddBtn" style="margin-left:auto">+ Tambah unit</button>
         </div>
-        <div class="addbox" id="stAdd" hidden>
-          <div class="grid">
-            <label>Nomor unit<textarea id="nuNo" rows="2" placeholder="Satu atau banyak: A-01, A-02, A-03 (pisahkan koma / baris baru)"></textarea></label>
-            <label>Type<select id="nuType"><option>Deluxe</option><option>Executive</option><option>Premiere</option></select></label>
-          </div>
-          <div class="actions"><span class="msg" id="nuMsg"></span><button type="button" class="go" id="nuSave">Simpan</button></div>
-        </div>
-        <div class="unit-grid" id="stTbl"></div>
+        <div class="tblwrap"><table class="tbl" id="stTable"><thead><tr><th>No. Unit</th><th>Type</th><th class="r">Luas tanah / bangunan (m²)</th><th>Status</th><th>Pemesan / Pembeli</th><th class="r">Nilai (Rp)</th><th></th></tr></thead><tbody id="stTbl"></tbody></table></div>
         <p class="hint" id="stNone" style="display:none">Tidak ada unit yang cocok dengan filter.</p>
         <div class="pager" id="stPager"></div>
-        <p class="hint" id="stEmpty" style="display:none">Belum ada unit. Klik "+ Tambah unit" untuk memasukkan stok.</p>
       </div>
       <div class="vx-col">
         <div id="mpCol" class="vx-card" aria-label="Masterplan">
           <div class="vx-head"><div><h3>Masterplan</h3><p>Klik kavling untuk melihat detail</p></div><span class="vx-badge" id="mpBadge"></span></div>
           <div class="mp">
-            <div class="mp-map"><svg id="mpSvg" viewBox="40 90 820 560" role="img" aria-label="Masterplan Sultana Living"></svg></div>
+            <div class="mp-map"><svg id="mpSvg" viewBox="44 160 812 548" role="img" aria-label="Masterplan Sultana Living"></svg></div>
             <div class="mp-legend" id="mpLegend"></div>
             <div class="mp-info" id="mpInfo"><p class="hint" style="margin:0">Klik kavling untuk melihat detail.</p></div>
           </div>
@@ -1268,7 +1261,7 @@
     <label>Nama penerima<input name="penerima" required maxlength="120" autocomplete="off"></label>
     <label>Tanggal serah terima<input name="tanggal" type="date" required></label>
     <label>Catatan<textarea name="catatan" rows="2" maxlength="500" placeholder="Opsional"></textarea></label>
-    <label class="admin-only">Nilai pekerjaan yang belum selesai (Rp)<input name="sisa_pekerjaan" type="number" min="0" step="1" value="0"></label>
+    <label class="money-only">Nilai pekerjaan yang belum selesai (Rp)<input name="sisa_pekerjaan" type="number" min="0" step="1" value="0"></label>
     <label class="bk-ck admin-only"><input name="paksa" type="checkbox"> Serahkan walau belum lunas atau masih ada temuan (admin)</label>
     <p class="msg" id="sgMsg" style="margin:0 0 10px"></p>
     <div class="actions"><button type="button" class="ghost" id="sgCancel">Batal</button><button class="go" type="submit">Buat BAST</button></div>
@@ -1282,7 +1275,7 @@
     <label id="gdLblKe">Ke gudang<select name="ke_gudang_id"></select></label>
     <label id="gdLblQty">Jumlah<input name="qty" type="number" min="0" step="0.001" required></label>
     <p class="hint" id="gdStokInfo" style="margin:-6px 0 12px"></p>
-    <label id="gdLblHarga" class="admin-only">Harga satuan (Rp)<input name="harga" type="number" min="0" step="1" placeholder="Kosong = harga rata-rata"></label>
+    <label id="gdLblHarga" class="money-only">Harga satuan (Rp)<input name="harga" type="number" min="0" step="1" placeholder="Kosong = harga rata-rata"></label>
     <label id="gdLblUnit">Untuk unit<input name="no_unit" list="gdUnits" maxlength="30" placeholder="Kosong = pemakaian umum"></label>
     <datalist id="gdUnits"></datalist>
     <label id="gdLblPihak">Supplier / penerima<input name="pihak" maxlength="120"></label>
@@ -1419,7 +1412,7 @@ $('#ttl').textContent = TITLES[curTab][0];
 if ($('#pvToggle')) $('#pvToggle').style.display = PV_FORMS[curTab] ? '' : 'none';
 
 const setTab = (t) => {
-  if (typeof ME !== 'undefined' && ME.role !== 'admin' && typeof ADMIN_TABS !== 'undefined' && ADMIN_TABS.has(t)) t = 'sk';
+  if (typeof ME !== 'undefined' && typeof tabOk !== 'undefined' && !tabOk(t)) t = 'sk';
   curTab = t;
   document.body.dataset.tab = t;
   try { localStorage.setItem('sultana-tab', t); } catch {}
@@ -2035,8 +2028,8 @@ function renderUnits() {
   const n = (st, ty) => units.filter((u) => u.status === st && (!ty || u.type === ty)).length;
   const types = ['Deluxe', 'Executive', 'Premiere'];
   const by = (st) => types.map((t) => t + ' ' + n(st, t)).join(' · ');
-  const nT = units.length, nS = n('terjual'), nD = n('dipesan'), nA = n('tersedia'), admin0 = ME.role === 'admin';
-  $('#stHero').innerHTML = vxHero({ badge: 'Stok unit', meta: types.map((t) => t + ' ' + units.filter((u) => u.type === t).length).join(' · '), big: String(nT), unit: 'unit', pct: nT ? Math.round(((nS + nD) / nT) * 100) : 0, l: 'Terjual ' + nS + ' · Dipesan ' + nD, r: 'Tersedia ' + nA, cta: admin0 ? '+ Tambah unit' : 'Buat surat pemesanan', go: admin0 ? 'stadd' : 'su', cap: nT ? Math.round(((nS + nD) / nT) * 100) + '% unit sudah dipesan atau terjual' : 'Belum ada unit' });
+  const nT = units.length, nS = n('terjual'), nD = n('dipesan'), nA = n('tersedia');
+  $('#stHero').innerHTML = vxHero({ badge: 'Stok unit', meta: types.map((t) => t + ' ' + units.filter((u) => u.type === t).length).join(' · '), big: String(nT), unit: 'unit', pct: nT ? Math.round(((nS + nD) / nT) * 100) : 0, l: 'Terjual ' + nS + ' · Dipesan ' + nD, r: 'Tersedia ' + nA, cta: 'Buat surat pemesanan', go: 'su', cap: nT ? Math.round(((nS + nD) / nT) * 100) + '% unit sudah dipesan atau terjual' : 'Belum ada unit' });
   $('#stStats').innerHTML = vxStat('build', 'Tersedia', String(nA), by('tersedia'), '') + vxStat('doc', 'Dipesan', String(nD), by('dipesan'), '') + vxStat('check', 'Terjual', String(nS), by('terjual'), 'up');
   $('#mpBadge').textContent = nA + ' tersedia';
   const f = stFilter, t = $('#stT').value;
@@ -2047,19 +2040,17 @@ function renderUnits() {
   $('#stTbl').innerHTML = shown.map((u) => {
     const spec = UT[u.type] || {};
     const admin = ME.role === 'admin';
-    return '<div class="uc" data-status="' + u.status + '">' +
-      '<div class="uc-top"><span class="uc-no">' + esc(u.no_unit) + '</span><span class="pill st-' + u.status + '">' + u.status[0].toUpperCase() + u.status.slice(1) + '</span></div>' +
-      '<div class="uc-meta"><span class="uc-type">' + esc(u.type || '—') + '</span><span title="Luas tanah / luas bangunan">' + (areaOf(spec.lt) || '—') + ' / ' + (areaOf(spec.lb) || '—') + ' m²</span></div>' +
-      (u.status !== 'tersedia'
-        ? '<div class="uc-who"><small>' + (u.status === 'terjual' ? 'Pembeli' : 'Pemesan') + '</small><b>' + (u.pemesan_terakhir ? esc(u.pemesan_terakhir) : 'Tanpa nama') + '</b>' + (u.booking_no || u.doc_no ? '<em>' + esc(u.booking_no || u.doc_no) + '</em>' : '') + '</div>'
-        : '<div class="uc-who none"><small>Pemesan</small><b>Belum ada pemesan</b></div>') +
-      '<div class="uc-val"><small>Nilai</small>' + (u.status !== 'tersedia' && u.nilai ? '<b>Rp ' + rp(u.nilai) + '</b>' : '<b class="na">—</b>') + '</div>' +
-      '<div class="uc-foot">' +
-        '<select data-id="' + u.id + '" class="stSel"' + (admin ? '' : ' disabled') + '>' + ['tersedia', 'dipesan', 'terjual'].map((x) => '<option value="' + x + '"' + (x === u.status ? ' selected' : '') + '>' + x[0].toUpperCase() + x.slice(1) + '</option>').join('') + '</select>' +
-        (admin ? '<button type="button" class="link" data-edit="' + u.id + '">Edit</button><button type="button" class="link del" data-del="' + u.id + '" data-no="' + esc(u.no_unit) + '">Hapus</button>' : '') +
-      '</div></div>';
+    const who = u.status === 'tersedia' ? '<span class="mute">Belum ada pemesan</span>'
+      : '<b>' + (u.pemesan_terakhir ? esc(u.pemesan_terakhir) : 'Tanpa nama') + '</b>' + (u.booking_no || u.doc_no ? '<br><small class="mute">' + esc(u.booking_no || u.doc_no) + '</small>' : '');
+    return '<tr data-status="' + u.status + '">' +
+      '<td class="mono"><b>' + esc(u.no_unit) + '</b></td>' +
+      '<td>' + esc(u.type || '—') + '</td>' +
+      '<td class="r mono">' + (u.luas_tanah || areaOf(spec.lt) || '—') + ' / ' + (areaOf(spec.lb) || '—') + '</td>' +
+      '<td><select data-id="' + u.id + '" class="stSel"' + (admin ? '' : ' disabled') + ' aria-label="Status ' + esc(u.no_unit) + '">' + ['tersedia', 'dipesan', 'terjual'].map((x) => '<option value="' + x + '"' + (x === u.status ? ' selected' : '') + '>' + x[0].toUpperCase() + x.slice(1) + '</option>').join('') + '</select></td>' +
+      '<td>' + who + '</td>' +
+      '<td class="r mono">' + (u.status !== 'tersedia' && u.nilai ? rp(u.nilai) : '<span class="mute">—</span>') + '</td>' +
+      '<td class="r nowrap">' + (admin ? '<button type="button" class="link" data-edit="' + u.id + '">Edit</button>' : '') + '</td></tr>';
   }).join('');
-  $('#stEmpty').style.display = units.length ? 'none' : '';
   $('#stNone').style.display = units.length && !rows.length ? '' : 'none';
   renderPager($('#stPager'), { page: stPage, per: ST_PER, total: rows.length, pages, noun: 'unit' });
 }
@@ -2088,23 +2079,6 @@ $('#stTbl').addEventListener('change', async (e) => {
   try { await post('/api/units/' + e.target.dataset.id, { status: e.target.value }); } catch (err) { alert(err.message); }
   loadUnits();
 });
-$('#stTbl').addEventListener('click', async (e) => {
-  const id = e.target.dataset.del; if (!id) return;
-  if (!confirm('Hapus unit ' + e.target.dataset.no + ' dari stok? Riwayat dokumen tidak ikut terhapus.')) return;
-  await api('/api/units/' + id, { method: 'DELETE' }); loadUnits();
-});
-$('#stAddBtn').onclick = () => { const b = $('#stAdd'); b.hidden = !b.hidden; if (!b.hidden) $('#nuNo').focus(); };
-$('#nuSave').onclick = async () => {
-  const nos = $('#nuNo').value.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
-  if (!nos.length) return ($('#nuMsg').textContent = 'Isi nomor unit.');
-  const base = { type: $('#nuType').value };
-  try {
-    const r = await post('/api/units', { units: nos.map((no_unit) => ({ ...base, no_unit })) });
-    $('#nuMsg').textContent = r.added + ' unit ditambahkan' + (r.skipped.length ? ' · sudah ada: ' + r.skipped.join(', ') : '');
-    if (r.added) $('#nuNo').value = '';
-    loadUnits();
-  } catch (err) { $('#nuMsg').textContent = 'Gagal: ' + err.message; }
-};
 
 // Unit picker on the booking / receipt forms: choose an available unit, its data fills in.
 const pick = (form) => form.querySelector('[name=noUnit]');
@@ -2124,9 +2098,9 @@ function fillUnitLists() {
   });
 }
 // Size follows the unit type (still editable per document).
-const fillLuas = (f) => {
+const fillLuas = (f, lt) => {
   const t = UT[f.querySelector('[name=type]').value]; if (!t) return;
-  f.querySelector('[name=luasTanah]').value = areaOf(t.lt); f.querySelector('[name=luasBangunan]').value = areaOf(t.lb);
+  f.querySelector('[name=luasTanah]').value = lt || areaOf(t.lt); f.querySelector('[name=luasBangunan]').value = areaOf(t.lb);
 };
 ['sk', 'su'].forEach((id) => {
   const f = document.getElementById(id), typeSel = f.querySelector('[name=type]');
@@ -2142,7 +2116,7 @@ const fillLuas = (f) => {
     const u = units.find((x) => x.no_unit.toLowerCase() === pick(f).value.trim().toLowerCase());
     if (!u) return;
     f.querySelector('[name=type]').value = u.type || 'Deluxe';
-    fillUnitLists(); fillLuas(f);
+    fillUnitLists(); fillLuas(f, u.luas_tanah);
     f.dispatchEvent(new Event('input', { bubbles: true }));
   });
 });
@@ -2151,8 +2125,8 @@ let editingUnit = null;
 $('#stTbl').addEventListener('click', (e) => {
   const id = e.target.dataset.edit; if (!id) return;
   const u = units.find((x) => String(x.id) === id); if (!u) return;
-  editingUnit = u.id; const f = $('#unForm'); $('#unMsg').textContent = u.status === 'tersedia' ? '' : 'Unit ini berstatus ' + u.status + '. Dokumen yang sudah terbit tidak ikut berubah.';
-  f.no_unit.value = u.no_unit; f.type.value = u.type || 'Deluxe';
+  editingUnit = u.id; const f = $('#unForm'); $('#unMsg').textContent = u.status === 'tersedia' ? '' : 'Unit ini berstatus ' + u.status + ', nomornya dikunci. Dokumen yang sudah terbit tidak ikut berubah.';
+  f.no_unit.value = u.no_unit; f.no_unit.readOnly = u.status !== 'tersedia'; f.type.value = u.type || 'Deluxe';
   f.status.value = u.status || 'tersedia';
   $('#unDlg').showModal();
 });
@@ -2173,7 +2147,8 @@ fetch('/api/masterplan').then((r) => r.json()).then((j) => { LOTS = j.lots || []
 const TYPE_COLOR = { Executive: '#c6dc8c', Premiere: '#9aa96a', Deluxe: '#e2cf8c' };
 const SOLD = '#b9bcb8';
 let mpSel = null;
-const lotUnit = (n) => units.find((u) => Number((/(\d+)\s*$/.exec(u.no_unit) || [])[1]) === n);
+const lotKey = (no) => ((/(\d+B?)\s*$/i.exec(no) || [])[1] || '').toUpperCase().replace(/^0+(?=\d)/, '');
+const lotUnit = (n) => units.find((u) => lotKey(u.no_unit) === n);
 
 function renderMap() {
   const svg = $('#mpSvg'); if (!svg) return;
@@ -2190,8 +2165,8 @@ function renderMap() {
   }).join('');
   svg.innerHTML =
     '<defs><pattern id="mpHeld" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#e0a43a" fill-opacity=".45"/></pattern></defs>' +
-    '<image href="/assets/masterplan.webp" x="0" y="0" width="896" height="659"/>' +
-    '<rect x="520" y="515" width="376" height="144" fill="#fff"/>' + // hide the printed "Masterplan" title and land-size legend
+    '<image href="/assets/masterplan.webp?v=2" x="0" y="0" width="896" height="753"/>' +
+    '<rect x="0" y="0" width="240" height="262" fill="#fff"/>' + // hide the printed "Masterplan" title and land-size legend
     lots;
   const count = (f) => units.filter(f).length;
   const row = (color, label, n, extra = '') => '<div><i style="background:' + color + extra + '"></i>' + label + '<b>' + n + '</b></div>';
@@ -2221,7 +2196,7 @@ function renderLotInfo() {
 
 $('#mpSvg').addEventListener('click', (e) => {
   const g = e.target.closest('.lot'); if (!g) return;
-  mpSel = Number(g.dataset.lot); renderMap();
+  mpSel = g.dataset.lot; renderMap();
 });
 $('#mpInfo').addEventListener('change', async (e) => {
   if (e.target.id !== 'mpStatus') return;
@@ -2938,7 +2913,7 @@ function centerIcons() {
   });
 }
 const lastInGroup = {};
-const visiblePages = (g) => g.pages.filter((t) => ME && (ME.role === 'admin' || !ADMIN_TABS.has(t)));
+const visiblePages = (g) => g.pages.filter((t) => ME && tabOk(t));
 function syncChrome() {
   if (typeof ME === 'undefined' || !ME) return;
   const cur = GROUPS.find((g) => g.pages.includes(curTab)) || GROUPS[0];
@@ -3013,7 +2988,6 @@ function vxArea(el, bars, sel, uid) {
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-go]'); if (!g) return;
   if (g.dataset.go === 'kas') { $('#knNewKas').click(); return; }
-  if (g.dataset.go === 'stadd') { $('#stAddBtn').click(); return; }
   if (g.dataset.go === 'csv') { $('#rpCsv').click(); return; }
   setTab(g.dataset.go); scrollTo(0, 0);
 });
@@ -3022,13 +2996,13 @@ let vxRz; addEventListener('resize', () => { clearTimeout(vxRz); vxRz = setTimeo
 /* ───────── Ringkasan ───────── */
 let DB = null;
 async function loadDb() {
-  const admin = ME.role === 'admin', g = (u) => api(u).catch(() => null);
+  const admin = isMoney(), g = (u) => api(u).catch(() => null);
   const [kn, pt, pr, bk, pb, gd] = await Promise.all([admin ? g('/api/keuangan') : null, admin ? g('/api/tagihan') : null, g('/api/prospek'), g('/api/berkas'), g('/api/progres'), g('/api/gudang')]);
   DB = { kn, pt, pr, bk, pb, gd }; renderDb();
 }
 function renderDb() {
   if (!DB) return;
-  const { kn, pt, pr, bk, pb, gd } = DB, admin = ME.role === 'admin', first = String(ME.name || '').split(' ')[0];
+  const { kn, pt, pr, bk, pb, gd } = DB, admin = isMoney(), first = String(ME.name || '').split(' ')[0];
   $('#dbSub').textContent = 'Halo ' + first + ' · kondisi per ' + tglLong(todayISO());
   const A = [];
   if (pt) { const t = pt.totals; A.push({ ico: 'money', t: 'Tagihan terlambat', d: t.unitTelat ? t.unitTelat + ' unit melewati jatuh tempo · ' + rpRupiah(t.telat) : 'Semua pembayaran sesuai jadwal', n: t.unitTelat, tab: 'pt', ft: t.unitTelat ? 'Perlu ditagih' : 'Aman' }); }
@@ -3321,7 +3295,7 @@ $('#rpAll').onclick = () => { $('#rpFrom').value = ''; $('#rpTo').value = ''; lo
 
 /* ───────── login state, users, password ───────── */
 let ME = { role: 'staff', name: '' };
-const ROLE_LABEL = { admin: 'Admin', staff: 'Staf' };
+const ROLE_LABEL = { admin: 'Admin', keuangan: 'Keuangan', staff: 'Staf' };
 const ACTION_LABEL = { login: 'Login', 'login.fail': 'Gagal login', 'document.create': 'Membuat dokumen', 'unit.sold': 'Unit terjual', 'unit.reserve': 'Unit dipesan', 'unit.status': 'Ubah status unit', 'unit.add': 'Tambah unit', 'unit.edit': 'Edit unit', 'unit.delete': 'Hapus unit', 'user.create': 'Tambah pengguna', 'user.update': 'Ubah pengguna', 'user.password': 'Ubah password', 'prospect.create': 'Tambah prospek', 'prospect.stage': 'Ubah tahap prospek', 'prospect.convert': 'Prospek jadi pemesan', 'prospect.delete': 'Hapus prospek', 'berkas.item': 'Centang berkas', 'kpr.stage': 'Ubah tahap KPR', 'progres.update': 'Update progres', 'progres.foto': 'Unggah foto progres', 'progres.foto.delete': 'Hapus foto progres', 'punch.add': 'Tambah temuan', 'punch.status': 'Ubah temuan', 'punch.delete': 'Hapus temuan', 'serah.create': 'Serah terima unit', 'gudang.masuk': 'Barang masuk', 'gudang.keluar': 'Barang keluar', 'gudang.mutasi': 'Pindah gudang', 'gudang.opname': 'Stok opname', 'gudang.batal': 'Batalkan transaksi gudang', 'material.create': 'Tambah material', 'material.update': 'Ubah material', 'gudang.create': 'Tambah gudang', 'gudang.update': 'Ubah gudang', 'kas.add': 'Catat kas', 'kas.delete': 'Hapus catatan kas', 'kontraktor.create': 'Tambah kontraktor', 'kontraktor.update': 'Ubah kontraktor', 'spk.create': 'Buat SPK', 'spk.status': 'Ubah status SPK', 'spk.bayar': 'Bayar termin SPK', 'spk.batal-bayar': 'Batalkan bayar termin', 'sales.create': 'Tambah sales', 'sales.update': 'Ubah sales', 'komisi.payout': 'Cairkan komisi', 'komisi.payout.delete': 'Batalkan pencairan komisi', 'order.cancel': 'Batalkan pesanan', 'cancel.refund': 'Tandai pengembalian' };
 const auDetail = (a) => { const d = a.detail || {}; return [d.no, d.no_unit, d.username, d.from && d.to ? d.from + ' → ' + d.to : '', d.added ? d.added + ' unit' : '', d.no_spk, d.termin, d.kode && d.to !== undefined ? d.kode + ' ' + d.to + '%' : '', d.uraian, d.nama, d.jumlah ? 'Rp ' + new Intl.NumberFormat('id-ID').format(d.jumlah) : '', d.role, d.active === false ? 'nonaktif' : '', d.password_reset ? 'reset password' : ''].filter(Boolean).join(' · '); };
 
@@ -3329,15 +3303,19 @@ async function loadMe() {
   const r = await fetch('/api/auth/me'); ME = (await r.json()).user;
   document.body.classList.toggle('role-staff', ME.role !== 'admin');
   document.body.classList.toggle('is-admin', ME.role === 'admin');
+  document.body.classList.toggle('is-money', ME.role === 'admin' || ME.role === 'keuangan');
   $('#meName').textContent = ME.name; $('#meRole').textContent = ROLE_LABEL[ME.role] || ME.role;
   syncChrome();
 }
 
 // Run the first tab only after all page helpers and the signed-in user are ready.
 const ADMIN_TABS = new Set(['us', 'lp', 'pt', 'km', 'kn']);
+const MONEY_TABS = new Set(['lp', 'pt', 'km', 'kn']); // admin and keuangan; 'us' is admin only
+const isMoney = () => ME && (ME.role === 'admin' || ME.role === 'keuangan');
+const tabOk = (t) => !ADMIN_TABS.has(t) || (ME && ME.role === 'admin') || (MONEY_TABS.has(t) && isMoney());
 loadMe().then(() => {
   // The last open page is remembered in this browser, whoever signs in next: staff must not land on an admin page.
-  if (ME.role !== 'admin' && ADMIN_TABS.has(curTab)) setTab('sk');
+  if (!tabOk(curTab)) setTab('sk');
   setPv(!!PV_FORMS[curTab] && pvWanted);
   if (curTab === 'rw') loadDocs(); if (curTab === 'us') loadUsers().catch(() => {}); if (curTab === 'pr') loadProspek().catch(() => {}); if (curTab === 'kn') loadKeuangan().catch(() => {}); if (curTab === 'gd') loadGudang().catch(() => {}); if (curTab === 'pb') loadPembangunan().catch(() => {}); if (curTab === 'bk') loadBerkas().catch(() => {}); if (curTab === 'km') loadKomisi().catch(() => {});
   return loadUnits();
@@ -3361,7 +3339,7 @@ async function loadUsers() {
   if (ME.role !== 'admin') return;
   const rows = await api('/api/users');
   $('#usTbl tbody').innerHTML = rows.map((u) => '<tr' + (u.active ? '' : ' style="opacity:.55"') + '><td class="mono"><b>' + esc(u.username) + '</b></td><td>' + esc(u.name) + '</td>' +
-    '<td><select data-uid="' + u.id + '" class="usRole"><option value="staff"' + (u.role === 'staff' ? ' selected' : '') + '>Staf</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Admin</option></select></td>' +
+    '<td><select data-uid="' + u.id + '" class="usRole"><option value="staff"' + (u.role === 'staff' ? ' selected' : '') + '>Staf</option><option value="keuangan"' + (u.role === 'keuangan' ? ' selected' : '') + '>Keuangan</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Admin</option></select></td>' +
     '<td><span class="pill ' + (u.active ? 'st-tersedia' : 'st-terjual') + '">' + (u.active ? 'Aktif' : 'Nonaktif') + '</span></td><td class="mono">' + esc(u.last_login || '—') + '</td>' +
     '<td class="r"><button type="button" class="link" data-reset="' + u.id + '" data-un="' + esc(u.username) + '" data-active="' + (u.active ? 1 : 0) + '">Reset password</button><button type="button" class="link' + (u.active ? ' del' : '') + '" data-toggle="' + u.id + '" data-active="' + (u.active ? 1 : 0) + '">' + (u.active ? 'Nonaktifkan' : 'Aktifkan') + '</button></td></tr>').join('');
   const au = await api('/api/users/audit/log');
@@ -3482,7 +3460,6 @@ function markRequired(f) {
 }
 // small forms outside the document forms: stock add/edit, users, password — fields flagged `required`
 document.querySelectorAll('label:has(> [required])').forEach((lb) => starAfterText(lb));
-[$('#nuNo'), $('#nuType')].forEach((el) => el && starAfterText(el.closest('label')));
 forms.forEach((f) => {
   markRequired(f);
   let raf = 0;

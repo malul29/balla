@@ -114,6 +114,22 @@ test('admin creates a staff user; staff cannot manage users or stock', async () 
   assert.equal((await call('GET', '/api/units', { as: 'sales1' })).status, 200);
 });
 
+test('RBAC: keuangan sees money screens but cannot manage users, units or edit documents', async () => {
+  assert.equal((await call('POST', '/api/users', { as: 'boss', body: { username: 'fin1', name: 'Keuangan Satu', role: 'keuangan', password: 'fin-pass-123' } })).status, 200);
+  assert.equal((await call('POST', '/api/users', { as: 'boss', body: { username: 'bad1', name: 'Bad Role', role: 'owner', password: 'bad-pass-123' } })).status, 400);
+  assert.equal((await login('fin1', 'fin-pass-123')).status, 200);
+  const money = ['/api/keuangan', '/api/komisi', '/api/tagihan', '/api/pembatalan', '/api/report'];
+  const adminOnly = [['GET', '/api/users'], ['POST', '/api/units'], ['PUT', '/api/documents/1'], ['DELETE', '/api/prospek/1']];
+  for (const u of money) {
+    assert.equal((await call('GET', u, { as: 'fin1' })).status, 200, `keuangan may read ${u}`);
+    assert.equal((await call('GET', u, { as: 'sales1' })).status, 403, `staff may not read ${u}`);
+  }
+  for (const [m, u] of adminOnly) assert.equal((await call(m, u, { as: 'fin1', ...(m === 'GET' ? {} : { body: {} }) })).status, 403, `keuangan may not ${m} ${u}`);
+  assert.equal((await call('GET', '/api/units', { as: 'fin1' })).status, 200, 'keuangan still does the staff work');
+  assert.equal((await call('DELETE', '/api/units/1', { as: 'boss' })).status, 404, 'units can no longer be deleted, even by an admin');
+  assert.equal((await call('POST', '/api/users/' + 1, { as: 'fin1', body: { role: 'admin' } })).status, 403, 'cannot promote itself');
+});
+
 test('last admin cannot be demoted or disabled', async () => {
   const boss = (await (await call('GET', '/api/users', { as: 'boss' })).json()).find((u) => u.username === 'boss');
   assert.equal((await call('PATCH', `/api/users/${boss.id}`, { as: 'boss', body: { role: 'staff' } })).status, 400);
@@ -183,7 +199,7 @@ test('uploads: only PDF/JPG/PNG/WEBP by content, owned by the uploader, one use 
 
 test('unit flow: SKU marks the unit dipesan, Kwitansi marks it terjual, later receipts still work', async () => {
   assert.deepEqual(await (await call('POST', '/api/units', { as: 'boss', body: { units: [{ no_unit: 'A-01', type: 'Deluxe', harga: 650000000 }, { no_unit: 'A-02', type: 'Executive' }, { no_unit: 'A-03', type: 'Premiere' }] } })).json(), { added: 3, skipped: [] });
-  assert.deepEqual(await (await call('POST', '/api/units', { as: 'boss', body: { units: [{ no_unit: 'a-01' }] } })).json(), { added: 0, skipped: ['a-01'] });
+  assert.deepEqual(await (await call('POST', '/api/units', { as: 'boss', body: { units: [{ no_unit: 'a-01', type: 'Deluxe' }] } })).json(), { added: 0, skipped: ['a-01'] });
 
   // A-01 was just used by the upload test's SKU (admin attached it) — release it for a clean flow
   const a1 = await unitOf('boss', 'A-01');
@@ -259,7 +275,10 @@ test('admin edits unit details in any status; staff cannot', async () => {
   const after = await unitOf('boss', 'A-03'); assert.equal(after.type, 'Deluxe'); assert.equal(after.harga, 900000000);
   assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { no_unit: 'a-01' } })).status, 409);
   assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { no_unit: 'A-03B' } })).status, 200);
+  await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { status: 'dipesan' } });
+  assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { no_unit: 'A-03C' } })).status, 400);
   assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'sales1', body: { harga: 1 } })).status, 403);
+  for (const body of [{ type: 'Foo' }, { harga: -5 }]) assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'boss', body })).status, 400);
 });
 
 test('only the admin can correct a printed document; number stays, unit stock follows', async () => {

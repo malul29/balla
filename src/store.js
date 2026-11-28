@@ -1,7 +1,9 @@
 // Domain logic on top of PostgreSQL: documents, unit stock, users, audit trail.
 const db = require('./db');
 const numbering = require('./numbering');
-const { HttpError, hashPassword, verifyPassword, checkPasswordStrength } = require('./auth');
+const auth = require('./auth');
+const { UNIT_TYPES } = require('../lib/unit-types');
+const { HttpError, hashPassword, verifyPassword, checkPasswordStrength } = auth;
 
 const str = (v) => (v == null ? '' : String(v).trim());
 const int = (v) => (str(v) !== '' && Number.isFinite(+v) ? Math.round(+v) : null);
@@ -172,7 +174,7 @@ const purgeOrphanUploads = () => db.query("DELETE FROM uploads WHERE document_id
 // For a unit that is reserved or sold: the value (Harga Pengikatan) and the buyer's name from its most recent
 // SKU / SPU, so the stock list and the map can show who has it and for how much.
 const listUnits = async () => (await db.query(
-  `SELECT u.id, u.no_unit, u.type, u.harga, u.status, u.pemesan, u.doc_no,
+  `SELECT u.id, u.no_unit, u.type, u.luas_tanah, u.harga, u.status, u.pemesan, u.doc_no,
           COALESCE(NULLIF(b.nama, ''), NULLIF(u.pemesan, '')) AS pemesan_terakhir,
           CASE WHEN b.data->>'harga' ~ '^[0-9]+$' THEN (b.data->>'harga')::bigint END AS nilai,
           b.no AS booking_no, b.tanggal AS booking_tanggal
@@ -189,6 +191,7 @@ async function addUnits(rows, user) {
     for (const r of rows) {
       const no = str(r.no_unit);
       if (!no) continue;
+      if (!UNIT_TYPES[str(r.type)]) throw new HttpError(400, `Type unit "${no}" tidak valid.`);
       const res = await c.query(
         `INSERT INTO units (no_unit, type, harga, updated_by) VALUES ($1,$2,$3,$4)
          ON CONFLICT (lower(no_unit)) DO NOTHING RETURNING id`, [no, str(r.type), int(r.harga), user.id]);
@@ -210,11 +213,17 @@ async function updateUnit(id, f, user) {
     const editsDetails = UNIT_DETAIL_FIELDS.some((k) => f[k] !== undefined);
     const no = f.no_unit !== undefined ? str(f.no_unit) : u.no_unit;
     if (!no) throw new HttpError(400, 'Nomor unit wajib diisi.');
+    // Documents and records refer to the unit by its number, so it can only change while the unit is free.
+    if (no !== u.no_unit && u.status !== 'tersedia') throw new HttpError(400, 'Nomor unit yang sudah dipesan atau terjual tidak bisa diubah.');
     const free = status === 'tersedia';
+    const type = f.type !== undefined ? str(f.type) : u.type;
+    if (!UNIT_TYPES[type]) throw new HttpError(400, 'Type unit tidak valid.');
+    const harga = f.harga !== undefined ? int(f.harga) : u.harga;
+    if (harga != null && harga < 0) throw new HttpError(400, 'Harga tidak boleh negatif.');
     try {
       await c.query(
         `UPDATE units SET no_unit=$1, type=$2, harga=$3, status=$4, pemesan=$5, doc_no=$6, updated_by=$7, updated_at=now() WHERE id=$8`,
-        [no, f.type !== undefined ? str(f.type) : u.type, f.harga !== undefined ? int(f.harga) : u.harga,
+        [no, type, harga,
           status, free ? '' : (f.pemesan ?? u.pemesan), free ? '' : (f.doc_no ?? u.doc_no), user.id, id]);
     } catch (e) {
       if (e.code === '23505') throw new HttpError(409, `Nomor unit "${no}" sudah dipakai unit lain.`);
@@ -224,11 +233,6 @@ async function updateUnit(id, f, user) {
     if (editsDetails) await audit(c, user.id, 'unit.edit', 'unit', id, { no_unit: no, before: { no_unit: u.no_unit, type: u.type, harga: u.harga } });
   });
 }
-async function deleteUnit(id, user) {
-  const r = await db.query('DELETE FROM units WHERE id = $1 RETURNING no_unit', [id]);
-  if (r.rowCount) await audit(db, user.id, 'unit.delete', 'unit', id, { no_unit: r.rows[0].no_unit });
-}
-
 // A cancelled order closes the unit's cycle: its documents up to `doc_cutoff` no longer count anywhere.
 const CUT = (a) => `COALESCE((SELECT max(c.doc_cutoff) FROM cancellations c WHERE lower(c.no_unit) = lower(${a}.no_unit)), 0)`;
 
@@ -738,7 +742,7 @@ async function serahBasis() {
 }
 
 async function progresList(user) {
-  const P = require('../lib/progres'), today = numbering.todayISO(), admin = user && user.role === 'admin';
+  const P = require('../lib/progres'), today = numbering.todayISO(), admin = auth.isMoney(user);
   const units = (await db.query('SELECT no_unit, type, status, pemesan FROM units ORDER BY no_unit')).rows;
   const stages = new Map(), foto = new Map(), punch = new Map(), hand = new Map();
   for (const r of (await db.query('SELECT no_unit, kode, persen, catatan FROM progres_units')).rows) { const k = r.no_unit.toLowerCase(); if (!stages.has(k)) stages.set(k, {}); stages.get(k)[r.kode] = { persen: r.persen, catatan: r.catatan }; }
@@ -773,7 +777,7 @@ async function progresUnit(no, user) {
   const fotos = (await db.query(`SELECT f.id, f.kode, to_char(f.tanggal, 'YYYY-MM-DD') AS tanggal, f.keterangan, f.filename, u.name AS oleh FROM progres_foto f LEFT JOIN users u ON u.id = f.user_id WHERE lower(f.no_unit) = lower($1) ORDER BY f.tanggal DESC, f.created_at DESC`, [k])).rows;
   const punch = (await db.query("SELECT id, ruang, uraian, status, to_char(selesai_tanggal, 'YYYY-MM-DD') AS selesai_tanggal FROM punch_items WHERE lower(no_unit) = lower($1) ORDER BY status DESC, id", [k])).rows;
   const hand = (await db.query("SELECT no_bast, to_char(tanggal, 'YYYY-MM-DD') AS tanggal, penerima, catatan, sisa_pekerjaan::float AS sisa, dipaksa FROM handovers WHERE lower(no_unit) = lower($1)", [k])).rows[0] || null;
-  const out = { ...row, tahap: P.STAGES.map((s) => ({ ...s, persen: (st[s.kode] || {}).persen || 0, catatan: (st[s.kode] || {}).catatan || '' })), fotos, punchItems: punch, serahDetail: hand && { ...hand, sisa: user.role === 'admin' ? hand.sisa : undefined } };
+  const out = { ...row, tahap: P.STAGES.map((s) => ({ ...s, persen: (st[s.kode] || {}).persen || 0, catatan: (st[s.kode] || {}).catatan || '' })), fotos, punchItems: punch, serahDetail: hand && { ...hand, sisa: auth.isMoney(user) ? hand.sisa : undefined } };
   return out;
 }
 
@@ -864,7 +868,7 @@ async function createHandover(no, f, user) {
     const n = (await c.query("INSERT INTO counters (name, last) VALUES ($1, 1) ON CONFLICT (name) DO UPDATE SET last = counters.last + 1 RETURNING last", [`bast-${year}`])).rows[0].last;
     const noBast = `${String(n).padStart(3, '0')}/BAST/SL-BSS/${month}/${year}`;
     await c.query('INSERT INTO handovers (no_unit, no_bast, tanggal, penerima, catatan, tanggal_acuan, sisa_pekerjaan, dipaksa, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
-      [u.no_unit, noBast, tanggal, penerima, str(f.catatan).slice(0, 500), b.acuan || null, user.role === 'admin' ? Math.max(0, int(f.sisa_pekerjaan) || 0) : 0, paksa && (!b.lunas || open.length > 0), user.id]);
+      [u.no_unit, noBast, tanggal, penerima, str(f.catatan).slice(0, 500), b.acuan || null, auth.isMoney(user) ? Math.max(0, int(f.sisa_pekerjaan) || 0) : 0, paksa && (!b.lunas || open.length > 0), user.id]);
     await audit(c, user.id, 'serah.create', 'unit', u.id, { no_unit: u.no_unit, no: noBast, penerima, dipaksa: paksa && (!b.lunas || open.length > 0) });
     return { no: noBast };
   });
@@ -884,7 +888,7 @@ const G = () => require('../lib/gudang');
 const round3 = (n) => Math.round(n * 1000) / 1000;
 
 async function gudangList(user) {
-  const admin = user && user.role === 'admin';
+  const admin = auth.isMoney(user);
   const lokasi = (await db.query('SELECT id, nama, aktif FROM gudang ORDER BY aktif DESC, lower(nama)')).rows;
   const per = new Map();
   for (const r of (await db.query('SELECT material_id, gudang_id, sum(qty)::float AS qty FROM stok_mutasi GROUP BY 1, 2')).rows) {
@@ -1002,7 +1006,7 @@ async function gudangTransaksi(f, user) {
 }
 
 async function gudangRiwayat(q, user) {
-  const admin = user.role === 'admin', args = [], where = [];
+  const admin = auth.isMoney(user), args = [], where = [];
   if (int(q.material_id)) { args.push(int(q.material_id)); where.push(`s.material_id = $${args.length}`); }
   if (str(q.no_unit)) { args.push(str(q.no_unit)); where.push(`lower(s.no_unit) = lower($${args.length})`); }
   const rows = (await db.query(
@@ -1040,7 +1044,7 @@ async function gudangBatalkan(id, user) {
 
 // Material used per unit (issues to a unit, net of corrections).
 async function gudangPemakaian(user) {
-  const admin = user.role === 'admin';
+  const admin = auth.isMoney(user);
   const rows = (await db.query(
     `SELECT s.no_unit AS unit, m.id AS material_id, m.kode, m.nama, m.satuan, (-sum(s.qty))::float AS qty, (-sum(s.nilai))::float AS nilai
      FROM stok_mutasi s JOIN material m ON m.id = s.material_id
@@ -1144,7 +1148,7 @@ async function listSpk() {
 // A notification is a current task, not an audit event: it disappears as soon
 // as the related payment, follow-up, stock, or deadline is handled.
 async function notifications(user) {
-  const admin = user && user.role === 'admin';
+  const admin = auth.isMoney(user);
   const [prospek, berkasData, progres, gudang, tagihan, spk, pembatalan] = await Promise.all([
     listProspects(), berkasList(), progresList(user), gudangList(user),
     admin ? tagihanList() : null,
@@ -1258,7 +1262,7 @@ async function createUser({ username, name, password, role }, actor) {
   username = str(username); name = str(name);
   if (!USERNAME.test(username)) throw new HttpError(400, 'Username 3–32 karakter: huruf, angka, titik, garis bawah atau strip.');
   if (!name) throw new HttpError(400, 'Nama wajib diisi.');
-  if (!['admin', 'staff'].includes(role)) throw new HttpError(400, 'Peran tidak valid.');
+  if (!auth.ROLES.includes(role)) throw new HttpError(400, 'Peran tidak valid.');
   checkPasswordStrength(password);
   const hash = await hashPassword(password);
   try {
@@ -1277,7 +1281,7 @@ async function updateUser(id, patch, actor) {
     if (!u) throw new HttpError(404, 'Pengguna tidak ditemukan.');
     const role = patch.role ?? u.role;
     const active = patch.active ?? u.active;
-    if (!['admin', 'staff'].includes(role)) throw new HttpError(400, 'Peran tidak valid.');
+    if (!auth.ROLES.includes(role)) throw new HttpError(400, 'Peran tidak valid.');
     if (u.role === 'admin' && u.active && (role !== 'admin' || !active)) {
       const others = (await c.query("SELECT count(*)::int n FROM users WHERE role='admin' AND active AND id <> $1", [id])).rows[0].n;
       if (!others) throw new HttpError(400, 'Harus ada minimal satu admin aktif.');
@@ -1324,6 +1328,17 @@ async function seedDefaultUnits() {
   });
 }
 
+// Fills the land area of units that have none yet (new installs and the first start after this column was added).
+async function syncUnitLuas() {
+  const { LUAS, lotOf } = require('../lib/unit-plan');
+  let n = 0;
+  for (const u of (await db.query('SELECT id, no_unit FROM units WHERE luas_tanah IS NULL')).rows) {
+    const v = LUAS[lotOf(u.no_unit)];
+    if (v) n += (await db.query('UPDATE units SET luas_tanah = $1 WHERE id = $2', [v, u.id])).rowCount;
+  }
+  return n;
+}
+
 async function ensureAdmin(cfg) {
   const n = (await db.query('SELECT count(*)::int n FROM users')).rows[0].n;
   if (n || !cfg.username || !cfg.password) return false;
@@ -1336,6 +1351,6 @@ const listAudit = async (limit = AUDIT_MAX) => (await db.query(
   `SELECT a.id, ${TS('a.at')} AS at, u.name AS user, a.action, a.entity, a.entity_id, a.detail FROM audit_log a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT $1`, [Math.min(Math.max(1, Math.trunc(Number(limit)) || AUDIT_MAX), AUDIT_MAX)])).rows;
 
 module.exports = {
-  audit, keuangan, addKas, deleteKas, listKontraktor, saveKontraktor, listSpk, createSpk, setSpkStatus, bayarTermin, batalBayarTermin, gudangList, createMaterial, updateMaterial, saveGudang, gudangTransaksi, gudangRiwayat, gudangBatalkan, gudangPemakaian, progresList, progresUnit, setProgres, addFoto, getFoto, deleteFoto, addPunch, setPunch, deletePunch, createHandover, bastData, berkasList, setBerkasItem, setBerkasInfo, kprEvents, listSalesNames, listProspects, createProspect, updateProspect, deleteProspect, listProspectNotes, addProspectNote, convertProspect, listSales, createSales, updateSales, komisi, addPayout, deletePayout, salesReport, tagihanList, jadwalUnit, cancelPreview, cancelOrder, listCancellations, markRefund, notifications, saveUpload, getUpload, deleteUpload, purgeOrphanUploads, createDocument, updateDocument, listDocuments, getDocument, getDocumentFiles, getPdf, savePdf, listUnits, addUnits, updateUnit, deleteUnit,
-  listUsers, createUser, updateUser, changeOwnPassword, authenticate, ensureAdmin, seedDefaultUnits, listAudit, str,
+  audit, keuangan, addKas, deleteKas, listKontraktor, saveKontraktor, listSpk, createSpk, setSpkStatus, bayarTermin, batalBayarTermin, gudangList, createMaterial, updateMaterial, saveGudang, gudangTransaksi, gudangRiwayat, gudangBatalkan, gudangPemakaian, progresList, progresUnit, setProgres, addFoto, getFoto, deleteFoto, addPunch, setPunch, deletePunch, createHandover, bastData, berkasList, setBerkasItem, setBerkasInfo, kprEvents, listSalesNames, listProspects, createProspect, updateProspect, deleteProspect, listProspectNotes, addProspectNote, convertProspect, listSales, createSales, updateSales, komisi, addPayout, deletePayout, salesReport, tagihanList, jadwalUnit, cancelPreview, cancelOrder, listCancellations, markRefund, notifications, saveUpload, getUpload, deleteUpload, purgeOrphanUploads, createDocument, updateDocument, listDocuments, getDocument, getDocumentFiles, getPdf, savePdf, listUnits, addUnits, updateUnit,
+  listUsers, createUser, updateUser, changeOwnPassword, authenticate, ensureAdmin, seedDefaultUnits, syncUnitLuas, listAudit, str,
 };

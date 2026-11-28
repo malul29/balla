@@ -3,7 +3,7 @@ const auth = require('../auth');
 const store = require('../store');
 
 const r = Router();
-r.use(auth.requireRole('admin')); // commission is money: admins only
+r.use(auth.requireRole(...auth.MONEY_ROLES)); // commission is money: admins only
 const id = (req) => { if (!/^\d+$/.test(req.params.id)) throw new auth.HttpError(404, 'Tidak ditemukan.'); return +req.params.id; };
 
 r.get('/', async (_req, res) => res.json(await store.komisi()));

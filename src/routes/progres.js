@@ -38,7 +38,7 @@ r.post('/:unit/foto', raw({ type: () => true, limit: MAX }), async (req, res) =>
 r.post('/:unit/punch', async (req, res) => res.json(await store.addPunch(req.params.unit, req.body || {}, req.user)));
 
 // Late handover fee for a given value of unfinished work (admin: it is money).
-r.get('/:unit/denda', auth.requireRole('admin'), async (req, res) => {
+r.get('/:unit/denda', auth.requireRole(...auth.MONEY_ROLES), async (req, res) => {
   const row = (await store.progresList(req.user)).units.find((u) => u.unit.toLowerCase() === String(req.params.unit).toLowerCase());
   if (!row) throw new auth.HttpError(404, 'Unit tidak ditemukan.');
   const sisa = Math.max(0, Math.round(Number(req.query.sisa) || 0));

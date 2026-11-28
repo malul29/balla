@@ -3,7 +3,7 @@ const auth = require('../auth');
 const store = require('../store');
 
 const r = Router();
-r.use(auth.requireRole('admin')); // money figures: admins only, like the sales report
+r.use(auth.requireRole(...auth.MONEY_ROLES)); // money figures: admins only, like the sales report
 
 r.get('/', async (_req, res) => res.json(await store.tagihanList()));
 
