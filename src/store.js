@@ -82,6 +82,7 @@ async function createDocument(jenis, data, user, render) {
         [next, keepOwner ? unit.pemesan : (str(doc[WHO[jenis]]) || unit.pemesan), keepOwner ? unit.doc_no : no, user.id, unit.id]);
       await audit(c, user.id, next === 'terjual' ? 'unit.sold' : 'unit.reserve', 'unit', unit.id, { no_unit: unit.no_unit, doc_no: no });
     }
+    await ensureSales(c, doc.sales, user);
     await audit(c, user.id, 'document.create', 'document', id, { no, jenis });
     return { buffer, doc, id };
   });
@@ -123,6 +124,7 @@ async function updateDocument(id, data, user, render) {
       await c.query('UPDATE units SET pemesan=$1, updated_by=$2, updated_at=now() WHERE id=$3', [str(merged[WHO[jenis]]) || newUnit.pemesan, user.id, newUnit.id]);
     }
     const changed = Object.keys({ ...old.data, ...merged }).filter((k) => JSON.stringify(old.data[k]) !== JSON.stringify(merged[k]));
+    await ensureSales(c, merged.sales, user);
     await audit(c, user.id, 'document.edit', 'document', id, { no: old.no, jenis, changed });
     return { doc: merged, id, jenis };
   });
@@ -424,6 +426,11 @@ const NOTE_JENIS = ['telepon', 'whatsapp', 'kunjungan', 'catatan'];
 const SALES_TIPE = ['inhouse', 'freelance', 'agen'];
 const pct = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 100) / 100 : null; };
 
+const quickAddSales = (nama, user) => db.tx(async (c) => {
+  const d = cleanSales({ nama }, false);
+  await ensureSales(c, d.nama, user);
+  return (await c.query('SELECT id, nama FROM sales_people WHERE lower(nama) = lower($1)', [d.nama])).rows[0];
+});
 const listSalesNames = async () => (await db.query('SELECT id, nama FROM sales_people WHERE aktif ORDER BY lower(nama)')).rows;
 
 const PROSPECT_COLS = `p.id, p.nama, p.telp, p.email, p.sumber, p.minat_tipe, p.sales_id, s.nama AS sales, p.tahap, to_char(p.follow_up, 'YYYY-MM-DD') AS follow_up, p.catatan, p.no_unit,
@@ -567,6 +574,13 @@ function cleanSales(f, partial) {
   return out;
 }
 const dupSales = (e) => { if (e.code === '23505') throw new HttpError(409, 'Nama sales itu sudah ada.'); throw e; };
+// A name typed into a document's Sales field joins the sales list (commission 0%, set it later under Komisi).
+async function ensureSales(c, nama, user) {
+  const n = str(nama).slice(0, 80);
+  if (!n) return;
+  const r = await c.query('INSERT INTO sales_people (nama) VALUES ($1) ON CONFLICT (lower(nama)) DO NOTHING RETURNING id', [n]);
+  if (r.rowCount) await audit(c, user.id, 'sales.create', 'sales', r.rows[0].id, { nama: n, via: 'dokumen' });
+}
 async function createSales(f, user) {
   const d = cleanSales(f, false);
   return db.tx(async (c) => {
@@ -1351,6 +1365,6 @@ const listAudit = async (limit = AUDIT_MAX) => (await db.query(
   `SELECT a.id, ${TS('a.at')} AS at, u.name AS user, a.action, a.entity, a.entity_id, a.detail FROM audit_log a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT $1`, [Math.min(Math.max(1, Math.trunc(Number(limit)) || AUDIT_MAX), AUDIT_MAX)])).rows;
 
 module.exports = {
-  audit, keuangan, addKas, deleteKas, listKontraktor, saveKontraktor, listSpk, createSpk, setSpkStatus, bayarTermin, batalBayarTermin, gudangList, createMaterial, updateMaterial, saveGudang, gudangTransaksi, gudangRiwayat, gudangBatalkan, gudangPemakaian, progresList, progresUnit, setProgres, addFoto, getFoto, deleteFoto, addPunch, setPunch, deletePunch, createHandover, bastData, berkasList, setBerkasItem, setBerkasInfo, kprEvents, listSalesNames, listProspects, createProspect, updateProspect, deleteProspect, listProspectNotes, addProspectNote, convertProspect, listSales, createSales, updateSales, komisi, addPayout, deletePayout, salesReport, tagihanList, jadwalUnit, cancelPreview, cancelOrder, listCancellations, markRefund, notifications, saveUpload, getUpload, deleteUpload, purgeOrphanUploads, createDocument, updateDocument, listDocuments, getDocument, getDocumentFiles, getPdf, savePdf, listUnits, addUnits, updateUnit,
+  audit, keuangan, addKas, deleteKas, listKontraktor, saveKontraktor, listSpk, createSpk, setSpkStatus, bayarTermin, batalBayarTermin, gudangList, createMaterial, updateMaterial, saveGudang, gudangTransaksi, gudangRiwayat, gudangBatalkan, gudangPemakaian, progresList, progresUnit, setProgres, addFoto, getFoto, deleteFoto, addPunch, setPunch, deletePunch, createHandover, bastData, berkasList, setBerkasItem, setBerkasInfo, kprEvents, listSalesNames, quickAddSales, listProspects, createProspect, updateProspect, deleteProspect, listProspectNotes, addProspectNote, convertProspect, listSales, createSales, updateSales, komisi, addPayout, deletePayout, salesReport, tagihanList, jadwalUnit, cancelPreview, cancelOrder, listCancellations, markRefund, notifications, saveUpload, getUpload, deleteUpload, purgeOrphanUploads, createDocument, updateDocument, listDocuments, getDocument, getDocumentFiles, getPdf, savePdf, listUnits, addUnits, updateUnit,
   listUsers, createUser, updateUser, changeOwnPassword, authenticate, ensureAdmin, seedDefaultUnits, syncUnitLuas, listAudit, str,
 };

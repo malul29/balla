@@ -223,7 +223,8 @@ test('unit flow: SKU marks the unit dipesan, Kwitansi marks it terjual, later re
   }
   const held = await unitOf('boss', 'A-01');
   assert.equal(held.status, 'dipesan'); assert.equal(held.pemesan, 'Budi'); assert.equal(held.doc_no, created.no);
-  assert.equal((await call('POST', '/api/surat-pemesanan', { as: 'boss', body: await sku('boss', { noUnit: 'A-01', nama: 'Ani' }) })).status, 200, 'a merely reserved unit can still be re-booked');
+  assert.equal((await call('POST', '/api/surat-pemesanan', { as: 'boss', body: await sku('boss', { noUnit: 'A-01', nama: 'Ani', sales: 'Rina' }) })).status, 200, 'a merely reserved unit can still be re-booked');
+  assert.ok((await (await call('GET', '/api/prospek/sales', { as: 'boss' })).json()).some((x) => x.nama === 'Rina'), 'a new sales name on a document joins the list');
 
   // while reserved, the unit list carries the value and the latest buyer from its SKU/SPU
   const listed = await unitOf('boss', 'A-01');
@@ -584,11 +585,15 @@ test('prospects: staff work the pipeline, admin converts to an order and commiss
   assert.equal((await staff('GET', '/api/komisi')).status, 403, 'commission is for admins only');
   assert.equal((await staff('POST', '/api/komisi/sales', { nama: 'X' })).status, 403);
 
-  const mk = await boss('POST', '/api/komisi/sales', { nama: 'Sari', tipe: 'freelance', rate: '2,5' });
+  const mk = await boss('POST', '/api/komisi/sales', { nama: 'Budi', tipe: 'freelance', rate: '2,5' });
   assert.equal(mk.status, 200); const salesId = (await mk.json()).id;
-  assert.equal((await boss('POST', '/api/komisi/sales', { nama: 'sari' })).status, 409, 'same name twice');
+  assert.equal((await boss('POST', '/api/komisi/sales', { nama: 'budi' })).status, 409, 'same name twice');
   assert.equal((await boss('POST', '/api/komisi/sales', { nama: 'Z', rate: 120 })).status, 422);
-  assert.deepEqual((await (await staff('GET', '/api/prospek/sales')).json()).map((x) => x.nama), ['Sari'], 'staff see names only');
+  assert.ok((await (await staff('GET', '/api/prospek/sales')).json()).some((x) => x.nama === 'Budi'), 'staff see names only');
+  // staff can add a name quickly; the same name (any case) returns the existing entry, and a blank one is refused
+  const q1 = await (await staff('POST', '/api/prospek/sales', { nama: 'Wati' })).json();
+  assert.equal((await (await staff('POST', '/api/prospek/sales', { nama: 'wati' })).json()).id, q1.id);
+  assert.equal((await staff('POST', '/api/prospek/sales', { nama: ' ' })).status, 422);
 
   assert.equal((await staff('POST', '/api/prospek', { nama: '' })).status, 422);
   assert.equal((await staff('POST', '/api/prospek', { nama: 'Dewi', tahap: 'deal' })).status, 422, 'deal only by linking a unit');

@@ -866,7 +866,7 @@
       <p class="hint" style="margin:10px 0 0">Bukti Bayar berupa JPG/PNG/WEBP. Berkas lain boleh PDF/JPG/PNG/WEBP, maks. 8 MB per berkas. Tidak wajib untuk mencetak.</p>
     </fieldset>
     <fieldset><h3 class="sect">Penandatangan</h3>
-      <div class="grid"><label>Penerima Pesanan<input name="penerima"></label><label>Sales<input name="sales"></label></div>
+      <div class="grid"><label>Penerima Pesanan<input name="penerima"></label><label>Sales<input name="sales" list="dl-sales" maxlength="80" autocomplete="off" placeholder="Pilih atau ketik nama baru"></label></div>
       
     </fieldset>
     <div class="actions"><button class="go print-btn"><span class="lbl">Cetak</span><i class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg></i></button><button type="button" class="ghost reset">Kosongkan</button><span class="msg"></span></div>
@@ -919,7 +919,7 @@
       <p class="hint" style="margin:10px 0 0">Bukti Bayar berupa JPG/PNG/WEBP. Berkas lain boleh PDF/JPG/PNG/WEBP, maks. 8 MB per berkas. Tidak wajib untuk mencetak. KK, Rekening Koran, dan Surat Nikah muncul bila memilih KPR.</p>
     </fieldset>
     <fieldset><h3 class="sect">Penandatangan</h3>
-      <div class="grid"><label>Penerima Pesanan<input name="penerima"></label><label>Sales<input name="sales"></label></div>
+      <div class="grid"><label>Penerima Pesanan<input name="penerima"></label><label>Sales<input name="sales" list="dl-sales" maxlength="80" autocomplete="off" placeholder="Pilih atau ketik nama baru"></label></div>
     </fieldset>
     <div class="actions"><button class="go print-btn"><span class="lbl">Cetak</span><i class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg></i></button><button type="button" class="ghost reset">Kosongkan</button><span class="msg"></span></div>
   </form>
@@ -1209,7 +1209,7 @@
     <label>Email<input name="email" type="email" maxlength="120" autocomplete="off"></label>
     <label>Sumber<select name="sumber"><option value="walk-in">Datang langsung</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="whatsapp">WhatsApp</option><option value="website">Website</option><option value="referral">Referral</option><option value="pameran">Pameran</option><option value="lainnya">Lainnya</option></select></label>
     <label>Minat tipe<select name="minat_tipe"><option value="">—</option><option>Deluxe</option><option>Executive</option><option>Premiere</option></select></label>
-    <label>Sales<select name="sales_id"></select></label>
+    <label>Sales<span style="display:flex;gap:8px"><select name="sales_id" style="flex:1"></select><button type="button" class="ghost" id="prAddSales">+ Baru</button></span></label>
     <label>Tindak lanjut berikutnya<input name="follow_up" type="date"></label>
     <label>Catatan awal<textarea name="catatan" rows="2" maxlength="1000"></textarea></label>
     <p class="msg" id="prMsg" style="margin:0 0 10px"></p>
@@ -2019,9 +2019,16 @@ $('#rwPager').addEventListener('change', (e) => { if (e.target.id !== 'rwPer') r
 $('#rwTbl').addEventListener('click', (e) => { const id = e.target.dataset.editDoc; if (id) openEdit(id).catch((err) => alert(err.message)); });
 let rwT; $('#rwQ').oninput = () => { clearTimeout(rwT); rwT = setTimeout(() => { rwPage = 1; loadDocs(); }, 200); }; $('#rwJ').onchange = () => { rwPage = 1; loadDocs(); };
 
+// Sales names for the document forms (a new name typed there is added to the list when the document is saved)
+async function loadSalesNames() {
+  SALES_NAMES = await api('/api/prospek/sales');
+  let dl = document.getElementById('dl-sales');
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'dl-sales'; document.body.append(dl); }
+  dl.innerHTML = SALES_NAMES.map((x) => '<option value="' + esc(x.nama) + '"></option>').join('');
+}
 async function loadUnits() {
   units = await api('/api/units');
-  renderUnits(); fillUnitLists();
+  renderUnits(); fillUnitLists(); loadSalesNames().catch(() => {});
 }
 function renderUnits() {
   try { renderMap(); } catch (e) { console.error(e); }
@@ -2392,6 +2399,11 @@ async function openProspect(id, keep) {
     (p.tahap !== 'deal' ? '<button type="button" class="ghost admin-only" data-convert="' + id + '">Jadikan pemesan</button><button type="button" class="ghost del admin-only" data-del="' + id + '">Hapus</button>' : '') + '</div></div></div>';
 }
 function fillSales(sel, cur) { sel.innerHTML = '<option value="">— belum dipilih —</option>' + SALES_NAMES.map((s) => '<option value="' + s.id + '">' + esc(s.nama) + '</option>').join(''); sel.value = cur || ''; }
+$('#prAddSales').onclick = async () => {
+  const nama = (prompt('Nama sales baru:') || '').trim(); if (!nama) return;
+  try { const r = await post('/api/prospek/sales', { nama }); await loadSalesNames(); fillSales($('#prForm').sales_id, r.id); }
+  catch (err) { alert(err.message); }
+};
 function openProspectForm(p) {
   prEdit = p || null; const f = $('#prForm'); f.reset(); fillSales(f.sales_id, p && p.sales_id);
   $('#prDlgTitle').textContent = p ? 'Ubah prospek' : 'Prospek baru'; $('#prMsg').textContent = '';
@@ -3389,9 +3401,24 @@ const openBlank = (url) => {
 $('#pvBlank').onclick = () => openBlank('/api/kwitansi-kosong.pdf');
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-blank]'); if (b) { e.preventDefault(); openBlank(b.dataset.blank); } });
 
+// A sales name that is not on the list yet: show the closest existing names so a typo does not become a new person.
+function editDist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function confirmNewSales(name) {
+  const n = name.trim().toLowerCase();
+  if (!n || SALES_NAMES.some((x) => x.nama.toLowerCase() === n)) return true;
+  const near = SALES_NAMES.filter((x) => { const m = x.nama.toLowerCase(); return m.includes(n) || n.includes(m) || editDist(m, n) <= (n.length < 6 ? 1 : 2); }).map((x) => x.nama);
+  return confirm('Sales "' + name.trim() + '" belum terdaftar.' + (near.length ? '\n\nMungkin maksud Anda: ' + near.join(', ') + '.\nBatal untuk memperbaiki nama.\n\n' : '\n\n') + 'OK = tambahkan sebagai sales baru (komisi 0%, atur di menu Komisi).');
+}
+
 forms.forEach((f) => (f.onsubmit = async (e) => {
   e.preventDefault();
   if (f.id !== 'sp') { const miss = updateState(f) || []; if (miss.length) return flagMissing(f, miss); }
+  if (f.id !== 'sp' && f.elements.sales && !confirmNewSales(f.elements.sales.value)) return f.elements.sales.focus();
   const btns = [$('.go', f), $('#pvGo')];
   const note = (t, html) => [$('.msg', f), $('#pvMsg')].filter(Boolean).forEach((m) => { m.className = 'msg'; if (html) m.innerHTML = t; else m.textContent = t; });
   const done = () => btns.forEach((b) => b && (b.disabled = false));
