@@ -72,3 +72,16 @@ test('validation: choices and uploads', () => {
   assert.ok(missing('surat-konfirmasi', {}).includes('Sumber Informasi'));
   assert.ok(missing('surat-konfirmasi', { sumber: 'lain-lain' }).includes('Sumber Informasi (lain-lain)'));
 });
+
+test('a schedule line may be Rp 0, but not empty', () => {
+  const { allocate } = require('../lib/payments');
+  const d = (jumlah) => ({ cara: { tipe: 'tunai-keras' }, jadwal: { booking: { tanggal: '2026-10-01', jumlah: 5000000 }, pelunasan: { tanggal: '2026-11-01', jumlah } } });
+  for (const z of ['0', 0]) {
+    assert.ok(!missing('surat-pemesanan', d(z)).includes('Jumlah Pelunasan'), `${typeof z} 0 accepted`);
+    assert.equal(S.rows(d(z)).at(-1).jumlah, z, 'a typed 0 is kept');
+  }
+  assert.ok(missing('surat-pemesanan', d('')).includes('Jumlah Pelunasan'));
+  assert.ok(missing('surat-pemesanan', d('-5')).includes('Jumlah Pelunasan'));
+  const a = allocate(S.rows(d('0')), [], '2026-12-01');
+  assert.equal(a.rows.at(-1).status, 'lunas', 'nothing owed on a 0 line'); assert.equal(a.rows.at(-1).hariTelat, 0);
+});

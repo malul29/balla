@@ -1527,7 +1527,7 @@ function applyConditions(f) {
 }
 
 /* payment schedule — rows come from the shared lib/schedule.js, same as the server and the printed table */
-const rpIn = (name, label) => '<input type="number" min="0" step="1000" name="' + name + '" placeholder="Jumlah (Rp)" data-label="Jumlah ' + label + '">';
+const rpIn = (name, label) => '<input type="number" min="0" step="1000" name="' + name + '" placeholder="Jumlah (Rp)" data-label="Jumlah ' + label + '" data-zero>';
 const dtIn = (name, label) => '<input type="date" name="' + name + '" data-label="Jatuh tempo ' + label + '">';
 const srow = (label, inner) => '<div class="srow"><span class="sl">' + label + '</span>' + inner + '</div>';
 
@@ -1633,7 +1633,7 @@ function missingOf(f) {
     if (el.type === 'radio' || el.type === 'checkbox') { if (seen.has(el.name)) continue; seen.add(el.name); if (!f.querySelector('[name="' + el.name + '"]:checked')) out.push({ el, label: labelOf(el) }); continue; }
     const v = String(el.value).trim();
     let bad = v === '';
-    if (!bad && el.type === 'number') { const n = Number(v); bad = !(n > 0) || (el.max !== '' && n > Number(el.max)) || (el.min !== '' && n < Number(el.min) && Number(el.min) > 0); if (!bad && el.step === '1') bad = !Number.isInteger(n); }
+    if (!bad && el.type === 'number') { const n = Number(v); bad = !(n > 0 || (n === 0 && el.dataset.zero !== undefined)) || (el.max !== '' && n > Number(el.max)) || (el.min !== '' && n < Number(el.min) && Number(el.min) > 0); if (!bad && el.step === '1') bad = !Number.isInteger(n); }
     if (!bad && el.type === 'email') bad = !/.+@.+\..+/.test(v);
     if (bad) out.push({ el, label: labelOf(el) });
   }
@@ -1834,7 +1834,7 @@ function jadwalHtml(d, reservasi) {
   const items = Schedule.rows(d, { reservasi: !!reservasi });
   const n = items.length, dens = n > 12 ? 'jd-3' : n > 8 ? 'jd-2' : n > 5 ? 'jd-1' : '';
   return '<table class="jd ' + dens + '"><tr><th>Tanggal Jatuh Tempo</th><th>Keterangan</th><th>Jumlah (Rp)</th></tr>' +
-    items.map((it) => '<tr><td>' + tglID(it.tanggal) + '</td><td>' + esc(it.label) + '</td><td>' + (rp(it.jumlah) || '') + '</td></tr>').join('') + '</table>';
+    items.map((it) => '<tr><td>' + tglID(it.tanggal) + '</td><td>' + esc(it.label) + '</td><td>' + (String(it.jumlah ?? '').trim() === '' ? '' : rp(it.jumlah) || '0') + '</td></tr>').join('') + '</table>';
 }
 const CARA_LBL = { 'tunai-keras': 'Tunai Keras', 'tunai-bertahap': 'Tunai Bertahap', kpr: 'KPR' };
 const SUMBER = { medsos: 'Medsos', referensi: 'Referensi', 'walk-in': 'Walk in', undangan: 'Undangan', 'lain-lain': 'Lain-lain' };
@@ -2143,8 +2143,20 @@ const fillLuas = (f, lt) => {
     f.querySelector('[name=type]').value = u.type || 'Deluxe';
     fillUnitLists(); fillLuas(f, u.luas_tanah);
     f.dispatchEvent(new Event('input', { bubbles: true }));
+    if (id === 'su') fillFromSku(f, u);
   });
 });
+// SPU for a unit that already has an SKU: copy the buyer, price and schedule over, so nothing is typed twice.
+// Only into an empty form; the date, number and uploads stay the SPU's own (an upload belongs to one document).
+async function fillFromSku(f, u) {
+  if (EDIT || u.booking_jenis !== 'surat-konfirmasi' || !u.booking_id || f.elements.nama.value.trim()) return;
+  let doc; try { doc = await api('/api/documents/' + u.booking_id); } catch { return; }
+  if (pick(f).value.trim().toLowerCase() !== u.no_unit.toLowerCase() || f.elements.nama.value.trim()) return; // changed meanwhile
+  const { no, tanggal, files, ...data } = doc.data || {};
+  fillForm(f, data, []);
+  setNote(f, 'Data diisi dari SKU ' + doc.no + '. Periksa lagi sebelum dicetak.', 'info');
+  updateState(f); draw();
+}
 // edit a free unit's details (admin)
 let editingUnit = null;
 $('#stTbl').addEventListener('click', (e) => {

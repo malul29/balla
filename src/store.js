@@ -183,10 +183,10 @@ const listUnits = async () => (await db.query(
   `SELECT u.id, u.no_unit, u.type, u.luas_tanah, u.harga, u.status, u.pemesan, u.doc_no,
           COALESCE(NULLIF(b.nama, ''), NULLIF(u.pemesan, '')) AS pemesan_terakhir,
           CASE WHEN b.data->>'harga' ~ '^[0-9]+$' THEN (b.data->>'harga')::bigint END AS nilai,
-          b.no AS booking_no, b.tanggal AS booking_tanggal, b.jenis AS booking_jenis
+          b.id AS booking_id, b.no AS booking_no, b.tanggal AS booking_tanggal, b.jenis AS booking_jenis
    FROM units u
    LEFT JOIN LATERAL (
-     SELECT d.nama, d.no, d.tanggal, d.data, d.jenis FROM documents d
+     SELECT d.id, d.nama, d.no, d.tanggal, d.data, d.jenis FROM documents d
      WHERE d.jenis IN ('surat-konfirmasi', 'surat-pemesanan') AND lower(d.no_unit) = lower(u.no_unit)
      ORDER BY d.id DESC LIMIT 1) b ON u.status <> 'tersedia'
    ORDER BY u.type, u.no_unit`)).rows;
