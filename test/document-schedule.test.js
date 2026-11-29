@@ -45,9 +45,12 @@ test('blank unit letters: per payment method, empty schedule lines up to the max
   try {
     const none = await text(docs.suratKonfirmasiKosong());
     assert.ok(none.includes('☐ Tunai Keras') && none.includes('☐ KPR') && !none.includes('LAMPIRAN JADWAL PEMBAYARAN'));
+    assert.ok(!none.includes('Rangkap'), 'a blank form is a single copy');
+    assert.equal(none.split('SURAT  KONFIRMASI  UNIT').length - 1, 1);
     const keras = await text(docs.suratPemesananKosong('tunai-keras'));
     assert.ok(keras.includes('dilunasi paling lambat') && !keras.includes('pelunasan melalui KPR') && !keras.includes('☐ Tunai'));
-    const kpr = (await text(docs.suratKonfirmasiKosong('kpr'))).split('</w:sectPr>')[1];
+    const kprAll = await text(docs.suratKonfirmasiKosong('kpr')); const kpr = kprAll.split('</w:sectPr>')[1];
+    assert.equal(kprAll.split('LAMPIRAN JADWAL PEMBAYARAN').length - 1, 1);
     assert.ok(kpr.includes('LAMPIRAN JADWAL PEMBAYARAN') && kpr.includes('Uang Muka 12') && kpr.includes('Pelunasan KPR') && !kpr.includes('Uang Muka 1/'));
     const bertahap = (await text(docs.suratPemesananKosong('tunai-bertahap'))).split('</w:sectPr>')[1];
     assert.ok(bertahap.includes('Angsuran 10') && !bertahap.includes('Angsuran 11') && !bertahap.includes('Reservasi'));

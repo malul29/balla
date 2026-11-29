@@ -2,6 +2,8 @@
 
 Sistem terdiri dari 3 container: **PostgreSQL** (data), **app** (Node/Express + LibreOffice untuk membuat PDF), dan **Caddy** (HTTPS otomatis).
 
+Untuk AI agent / operator di server: lihat [deploy/AGENT.md](deploy/AGENT.md) (setup, cek produksi, update, troubleshooting).
+
 Setiap dokumen dicetak sebagai **PDF** (dibuat dari tata letak Word oleh LibreOffice di dalam container) dan salinan PDF-nya diarsipkan di database.
 
 ## Kebutuhan
@@ -18,9 +20,9 @@ sudo ufw allow OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw allow 443/udp &&
 ```
 
 ## 2. Pasang aplikasi
-Salin folder `app` ke server (mis. ke `/opt/sultana`), lalu:
+Salin folder proyek ke server (mis. ke `/opt/balla`), lalu:
 ```bash
-cd /opt/sultana
+cd /opt/balla
 cp .env.example .env
 nano .env        # isi DOMAIN, DB_PASSWORD (openssl rand -hex 24), ADMIN_USERNAME/ADMIN_PASSWORD
 docker compose up -d --build
@@ -48,17 +50,17 @@ Berkas yang diunggah staf pada SKU/SPU disimpan **di dalam database** (bukan di 
 ```bash
 ./deploy/backup.sh                 # coba sekali
 crontab -e                         # lalu tambahkan:
-0 2 * * * cd /opt/sultana && ./deploy/backup.sh >> backups/backup.log 2>&1
+0 2 * * * cd /opt/balla && ./deploy/backup.sh >> backups/backup.log 2>&1
 ```
 Backup harian disimpan di `backups/` (30 hari terakhir). **Salin folder itu ke tempat lain** (komputer kantor / cloud storage) secara berkala — backup di server yang sama tidak melindungi bila server hilang.
 
-Pulihkan: `./deploy/restore.sh backups/sultana-YYYY-MM-DD-HHMM.sql.gz`
+Pulihkan: `./deploy/restore.sh backups/balla-YYYY-MM-DD-HHMM.sql.gz`
 
 ## 5. Update aplikasi
 
 Dari versi yang membuka aplikasi di port 3001 (tanpa Caddy): isi `DOMAIN` di `.env`, pastikan port 80/443 terbuka dan DNS sudah ke server, lalu buka aplikasi lewat `https://<domain>` — `http://IP:3001` tidak dipakai lagi.
 ```bash
-cd /opt/sultana
+cd /opt/balla
 # salin kode terbaru, lalu:
 docker compose up -d --build
 ```

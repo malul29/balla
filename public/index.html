@@ -26,7 +26,7 @@
   .toggle { flex:none; width:34px; height:34px; border:0; background:transparent; border-radius:8px; cursor:pointer; color:var(--mute); display:flex; align-items:center; justify-content:center; padding:0; }
   .toggle:hover { background:var(--soft); color:var(--brand-d); }
   .toggle svg { width:22px; height:22px; transition:transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); transform:rotate(-45deg); }
-  .toggle .tg-p { stroke-dasharray: 20 300; stroke-dashoffset: -32.42px; transition:all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+  .toggle .tg-p { stroke-dasharray: 20 300; stroke-dashoffset: -32.42px; transition:stroke-dashoffset 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
   
   /* Collapsed state (hamburger lines) */
   body.collapsed .toggle svg { transform:rotate(0deg); }
@@ -666,6 +666,52 @@
     .pt-bar input, .pr-bar input[type=search] { max-width:none; margin-left:0; flex:1 1 100%; }
     .page-title { flex-wrap:wrap; }
   }
+  /* ══ unslop: quiet chrome, one solid accent, sentence-case labels, no lift or bounce ══ */
+  /* 1. solid brand green on the lead card; no wash, no blob */
+  .vx-hero, body:not([data-tab="lp"]) .rp-hero .k.main { background:var(--accent); }
+  [data-theme="dark"] .vx-hero, [data-theme="dark"] body:not([data-tab="lp"]) .rp-hero .k.main { background:#34502d; }
+  .vx-hero::after, body:not([data-tab="lp"]) .rp-hero .k.main::after { display:none; }
+  /* 2. no gradient text, gradient surfaces or glowing bars */
+  .card { background:var(--card); box-shadow:var(--shadow); } .card:hover { transform:none; box-shadow:var(--shadow); border-color:var(--line); }
+  .card b { background:none; -webkit-text-fill-color:currentColor; color:var(--ink); font-weight:600; }
+  #rpMonth .cols .cl .bar { background:var(--accent); } .kn-bar.on .stack { filter:none; }
+  /* 3. sentence case, normal tracking (the print preview keeps its print styling) */
+  nav h2, th, .tbl th, .card span, .sched .shead span, .pr-det h5, .km-sub th, .rp-hero .k > div:first-child > span, .rp-panel h5, #lp h4.sub, .kn-h h4, .sect-cap {
+    text-transform:none; letter-spacing:0; font-weight:500; }
+  .tbl th, th { font-size:12px; }
+  /* 4. two weights in the chrome: 400/500, 600 for figures and emphasis */
+  b, strong { font-weight:600; } #paper b, #paper strong { font-weight:700; }
+  .vx-stat b, .vx-offer .nv, #stHero .vx-hero .big, .pill-brand, .pill-user .av, .vx-area .xl.on { font-weight:600; }
+  /* 5. motion: one entrance per view, no lift, no bounce, no blur */
+  .vx-card, .vx-hero, body:not([data-tab="lp"]) .rp-hero .k, #mpCol { animation:none; transition:none; }
+  .vx-card:hover, .vx-hero:hover, body:not([data-tab="lp"]) .rp-hero .k:hover, .vx-offer:hover, .chip:hover, .go:hover { transform:none; }
+  .vx-offer { transition:background .15s ease; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  /* 6. attention cards: neutral; the ones with work get the surface and the dark button, the rest step back */
+  .vx-offer.on { background:var(--card); box-shadow:inset 0 0 0 1px var(--line); }
+  .vx-offer.on .ft button { background:var(--ink-button); color:var(--on-ink); }
+  .vx-offer:not(.on) h5, .vx-offer:not(.on) p { color:var(--mute); }
+  .vx-offer:not(.on) .ft button { background:transparent; color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); }
+  .vx-offer .vx-ico { color:var(--mute); }
+  /* 7. stat cards are numbers: no decorative icon tile */
+  .vx-stat .vx-ico { display:none; }
+  /* signature: a unit number reads like a lot marker (patok kavling) */
+  td.u > b, .kav { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; font-weight:500; letter-spacing:0; line-height:1; padding:4px 7px 3px; border-radius:6px; background:var(--surface-muted); color:var(--ink); box-shadow:inset 0 0 0 1px var(--line); font-variant-numeric:tabular-nums; }
+  td.u > b { width:fit-content; } td.u > b + small { display:block; margin-top:4px; }
+  #mpCol .mp-info h4.kav { font-size:13px; padding:5px 8px 4px; margin:0 0 10px; }
+  /* rail opens on hover / keyboard focus (desktop): labels slide out over the content, the layout does not move */
+  .rail-btn .rl { display:none; }
+  @media (min-width:821px) {
+    #rail { align-items:flex-start; padding:10px 7px; border-radius:24px; overflow:hidden; transition:width .2s cubic-bezier(.16,1,.3,1), box-shadow .2s ease; }
+    #rail hr { align-self:center; } #railGroups { width:100%; align-items:flex-start !important; }
+    #rail .rail-btn { display:flex; align-items:center; justify-content:flex-start; padding:0 8.5px; overflow:hidden; flex:none; border-radius:17px; }
+    #rail .rail-btn svg { flex:none; }
+    #rail .rail-btn .rl { display:block; margin-left:12px; font-size:13px; line-height:1; font-weight:500; white-space:nowrap; opacity:0; transition:opacity .12s ease; }
+    #rail:hover, #rail:focus-within { width:200px; box-shadow:0 12px 32px -12px rgba(0,0,0,.22); }
+    #rail:hover .rail-btn, #rail:focus-within .rail-btn { width:100%; }
+    #rail:hover .rl, #rail:focus-within .rl { opacity:1; transition-delay:.06s; }
+  }
+  @media (min-width:821px) and (prefers-reduced-motion:reduce) { #rail, #rail .rail-btn .rl { transition:none; } }
 </style>
 </head>
 <body>
@@ -686,7 +732,7 @@
 <nav id="rail" aria-label="Kelompok menu">
   <div id="railGroups" style="display:flex;flex-direction:column;gap:6px;align-items:center"><i class="ind"></i></div>
   <span class="sp"></span><hr>
-  <button type="button" class="rail-btn" id="railOut" aria-label="Keluar" title="Keluar"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg></button>
+  <button type="button" class="rail-btn" id="railOut" aria-label="Keluar"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg><span class="rl">Keluar</span></button>
 </nav>
 <div class="app">
   <div class="topbar"><b>Sultana Living</b><button class="menu" id="menu" aria-label="Buka navigasi">☰ Menu</button></div>
@@ -773,7 +819,7 @@
   </aside>
   <button class="scrim" id="scrim" aria-label="Tutup navigasi"></button>
   <main class="content"><div class="work"><div class="content-in">
-    <div class="page-title"><h1 id="ttl">Surat Konfirmasi Unit</h1><p id="sub"></p><button type="button" class="ghost" id="pvToggle" style="margin-left:auto;display:none" aria-pressed="false">Preview</button></div>
+    <div class="page-title"><h1 id="ttl">Surat Konfirmasi Unit</h1><p id="sub"></p><button type="button" class="ghost" id="pvToggle" style="margin-left:auto;display:none" aria-pressed="false">Tampilkan pratinjau</button></div>
 
   <div class="banner" id="editBanner" hidden>
     <span>✎ Mengedit dokumen <b id="editNo"></b> — hanya Admin. Nomor tetap sama; PDF diganti dengan hasil koreksi.</span>
@@ -1148,7 +1194,7 @@
 
 </div>
   <section id="pv">
-    <div class="pv-bar"><span>Preview Dokumen (live)</span></div>
+    <div class="pv-bar"><span>Pratinjau dokumen</span></div>
     <div id="pvbox"><div id="pvinner"><div id="paper"></div></div></div>
     <p class="pv-note" id="pvNote">Tampilan perkiraan Rangkap 1. PDF berisi 3 rangkap; tiap rangkap: surat, lampiran jadwal pembayaran untuk Tunai Bertahap/KPR, syarat &amp; ketentuan, dan denah lokasi unit.</p>
     <div class="actions pv-actions"><span class="msg" id="pvMsg"></span><button type="button" class="ghost" id="pvBlank" hidden title="PDF tanpa isi untuk diisi tulisan tangan. SKU/SPU memakai cara pembayaran yang dipilih di form.">Kwitansi kosong</button><button type="button" class="ghost" id="pvReset">Kosongkan</button><button type="button" class="go print-btn" id="pvGo"><span class="lbl">Cetak</span><i class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg></i></button></div>
@@ -1297,7 +1343,7 @@
     <label>Unit<input name="units" maxlength="200" placeholder="Misal D-02, D-03"></label>
     <label>Nilai SPK (Rp)<input name="nilai" type="number" min="1" step="1" required></label>
     <label>Tanggal<input name="tanggal" type="date" required></label>
-    <h5 style="margin:6px 0 8px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)">Termin pembayaran</h5>
+    <h5 style="margin:6px 0 8px;font-size:12px;font-weight:500;color:var(--mute)">Termin pembayaran</h5>
     <div id="spkTerm"></div>
     <div class="pr-acts" style="margin:4px 0 6px"><button type="button" class="ghost" id="spkAddT">+ Termin</button><span class="hint" id="spkSel" style="margin:0"></span></div>
     <p class="msg" id="spkMsg" style="margin:0 0 10px"></p>
@@ -1750,7 +1796,7 @@ try { pvWanted = localStorage.getItem('sultana-pv') !== '0'; } catch {}
 const setPv = (on) => {
   document.body.classList.toggle('pv-on', on);
   // One button: its label says what clicking it will do.
-  $('#pvToggle').textContent = on ? 'Sembunyikan preview' : 'Preview';
+  $('#pvToggle').textContent = on ? 'Sembunyikan pratinjau' : 'Tampilkan pratinjau';
   $('#pvToggle').setAttribute('aria-pressed', on ? 'true' : 'false');
   if (on) { draw(); fit(); }
 };
@@ -2021,7 +2067,7 @@ function renderUnits() {
     const who = u.status === 'tersedia' ? '<span class="mute">Belum ada pemesan</span>'
       : '<b>' + (u.pemesan_terakhir ? esc(u.pemesan_terakhir) : 'Tanpa nama') + '</b>' + (u.booking_no || u.doc_no ? '<br><small class="mute">' + esc(u.booking_no || u.doc_no) + '</small>' : '');
     return '<tr data-status="' + u.status + '">' +
-      '<td class="mono"><b>' + esc(u.no_unit) + '</b></td>' +
+      '<td><b class="kav">' + esc(u.no_unit) + '</b></td>' +
       '<td>' + esc(u.type || '—') + '</td>' +
       '<td class="r mono">' + (u.luas_tanah || areaOf(spec.lt) || '—') + ' / ' + (areaOf(spec.lb) || '—') + '</td>' +
       '<td><select data-id="' + u.id + '" class="stSel"' + (admin ? '' : ' disabled') + ' aria-label="Status ' + esc(u.no_unit) + '">' + ['tersedia', 'dipesan', 'terjual'].map((x) => '<option value="' + x + '"' + (x === u.status ? ' selected' : '') + '>' + x[0].toUpperCase() + x.slice(1) + '</option>').join('') + '</select></td>' +
@@ -2163,7 +2209,7 @@ function renderLotInfo() {
   const u = lotUnit(mpSel);
   if (!u) { box.innerHTML = '<h4>Kavling ' + mpSel + '</h4><p class="hint" style="margin:0">Belum ada di stok unit.</p>'; return; }
   const status = u.status[0].toUpperCase() + u.status.slice(1);
-  box.innerHTML = '<h4>' + esc(u.no_unit) + '</h4><dl>' +
+  box.innerHTML = '<h4 class="kav">' + esc(u.no_unit) + '</h4><dl>' +
     '<dt>Type</dt><dd>' + esc(u.type || '—') + '</dd>' +
     '<dt>Status</dt><dd>' + status + '</dd>' +
     (u.status === 'tersedia' ? '<dt>Harga</dt><dd>' + (u.harga ? 'Rp ' + rp(u.harga) : '—') + '</dd>' : '<dt>Nilai</dt><dd><b>' + (u.nilai ? 'Rp ' + rp(u.nilai) : '—') + '</b></dd>') +
@@ -2885,6 +2931,8 @@ function setBtns(box, html, sel) {
   placeInd(box, sel);
   if (first) requestAnimationFrame(() => requestAnimationFrame(() => { ind.style.transition = ''; ind.dataset.ready = '1'; }));
 }
+// the rail widens on hover: keep the active marker on its button while it grows and shrinks
+new ResizeObserver(() => placeInd($('#railGroups'), '.rail-btn[aria-current]')).observe($('#rail'));
 addEventListener('resize', () => { placeInd($('#railGroups'), '.rail-btn[aria-current]'); placeInd($('#topPills'), '.pill-btn[aria-current]'); });
 // icons are drawn on a 24-unit grid but their ink is not always centred; recentre each one on its own bounding box
 function centerIcons() {
@@ -2898,7 +2946,7 @@ function syncChrome() {
   if (typeof ME === 'undefined' || !ME) return;
   const cur = GROUPS.find((g) => g.pages.includes(curTab)) || GROUPS[0];
   lastInGroup[cur.id] = curTab;
-  setBtns($('#railGroups'), GROUPS.filter((g) => visiblePages(g).length).map((g) => '<button type="button" class="rail-btn" data-g="' + g.id + '" aria-label="' + esc(g.label) + '" title="' + esc(g.label) + '"' + (g.id === cur.id ? ' aria-current="true"' : '') + '><svg viewBox="0 0 24 24">' + g.icon + '</svg></button>').join(''), '.rail-btn[aria-current]');
+  setBtns($('#railGroups'), GROUPS.filter((g) => visiblePages(g).length).map((g) => '<button type="button" class="rail-btn" data-g="' + g.id + '" aria-label="' + esc(g.label) + '"' + (g.id === cur.id ? ' aria-current="true"' : '') + '><svg viewBox="0 0 24 24">' + g.icon + '</svg><span class="rl">' + esc(g.label) + '</span></button>').join(''), '.rail-btn[aria-current]');
   setBtns($('#topPills'), visiblePages(cur).map((t) => '<button type="button" class="pill-btn" data-t="' + t + '"' + (t === curTab ? ' aria-current="page"' : '') + '>' + esc(PAGE_LABEL[t]) + '</button>').join(''), '.pill-btn[aria-current]');
   const act = $('#topPills [aria-current]'), sc = $('#topPills'); if (act && sc.scrollWidth > sc.clientWidth) { sc.scrollLeft = act.offsetLeft - (sc.clientWidth - act.offsetWidth) / 2; placeInd(sc, '.pill-btn[aria-current]'); }
   centerIcons();
@@ -2982,8 +3030,8 @@ async function loadDb() {
 }
 function renderDb() {
   if (!DB) return;
-  const { kn, pt, pr, bk, pb, gd } = DB, admin = isMoney(), first = String(ME.name || '').split(' ')[0];
-  $('#dbSub').textContent = 'Halo ' + first + ' · kondisi per ' + tglLong(todayISO());
+  const { kn, pt, pr, bk, pb, gd } = DB, admin = isMoney();
+  $('#dbSub').textContent = 'Kondisi per ' + tglLong(todayISO());
   const A = [];
   if (pt) { const t = pt.totals; A.push({ ico: 'money', t: 'Tagihan terlambat', d: t.unitTelat ? t.unitTelat + ' unit melewati jatuh tempo · ' + rpRupiah(t.telat) : 'Semua pembayaran sesuai jadwal', n: t.unitTelat, tab: 'pt', ft: t.unitTelat ? 'Perlu ditagih' : 'Aman' }); }
   if (pr) { const s = pr.stats, n = (s.hariIni || 0) + (s.terlambat || 0); A.push({ ico: 'user', t: 'Tindak lanjut prospek', d: n ? s.hariIni + ' hari ini · ' + s.terlambat + ' terlambat' : 'Tidak ada tindak lanjut tertunda', n, tab: 'pr', ft: s.aktif + ' prospek aktif' }); }
@@ -3090,7 +3138,7 @@ $('#spkTbl').addEventListener('click', async (e) => {
   const d = $('#spkTbl tr[data-spd="' + tr.dataset.sp + '"]'); d.hidden = !d.hidden; tr.classList.toggle('open', !d.hidden);
 });
 /* cash dialog */
-const fillKas = () => { const f = $('#kasForm').elements, cat = KN.kategori[f.jenis.value], skip = new Set(['komisi', 'pengembalian', 'kontraktor']); f.kategori.innerHTML = Object.entries(cat).filter(([k]) => !skip.has(k)).map(([k, v]) => '<option value="' + k + '">' + esc(v) + '</option>').join(''); };
+const fillKas = () => { const f = $('#kasForm').elements, cat = KN.kategori[f.jenis.value], skip = new Set(['penjualan', 'komisi', 'pengembalian', 'kontraktor']); /* these come from receipts, Komisi, Pembatalan and SPK */ f.kategori.innerHTML = Object.entries(cat).filter(([k]) => !skip.has(k)).map(([k, v]) => '<option value="' + k + '">' + esc(v) + '</option>').join(''); };
 $('#knNewKas').onclick = () => { if (!KN) return; $('#kasForm').reset(); fillKas(); $('#kasForm').elements.tanggal.value = KN.today; $('#gdUnits').innerHTML = (units || []).map((u) => '<option value="' + esc(u.no_unit) + '">').join(''); $('#kasMsg').textContent = ''; $('#kasDlg').showModal(); };
 $('#kasForm').elements.jenis.onchange = fillKas;
 $('#kasCancel').onclick = () => $('#kasDlg').close();
@@ -3134,7 +3182,7 @@ function renderKomisi() {
     '<div class="k"><div><span>Sales aktif</span><b>' + KM.sales.filter((s) => s.aktif).length + '</b></div><small>' + KM.sales.length + ' terdaftar</small></div>';
   $('#kmTbl tbody').innerHTML = KM.sales.map((s) => {
     const det = '<table class="km-sub"><thead><tr><th>Unit</th><th>Pemesan</th><th class="r">Dibayar</th><th class="r">Tagihan</th><th class="r">%</th><th class="r">Hak komisi</th></tr></thead><tbody>' +
-      (s.deals.map((d) => '<tr><td><b>' + esc(d.no_unit) + '</b></td><td>' + esc(d.nama) + '</td><td class="r">' + (rp(d.dibayar) || '0') + '</td><td class="r">' + (rp(d.tagihan) || '0') + '</td><td class="r">' + d.rate + '</td><td class="r">' + (rp(d.hak) || '0') + '</td></tr>').join('') || '<tr><td colspan="6" class="hint">Belum ada unit.</td></tr>') + '</tbody></table>' +
+      (s.deals.map((d) => '<tr><td><b class="kav">' + esc(d.no_unit) + '</b></td><td>' + esc(d.nama) + '</td><td class="r">' + (rp(d.dibayar) || '0') + '</td><td class="r">' + (rp(d.tagihan) || '0') + '</td><td class="r">' + d.rate + '</td><td class="r">' + (rp(d.hak) || '0') + '</td></tr>').join('') || '<tr><td colspan="6" class="hint">Belum ada unit.</td></tr>') + '</tbody></table>' +
       '<table class="km-sub" style="margin-top:12px"><thead><tr><th>Pencairan</th><th>Unit</th><th>Catatan</th><th class="r">Jumlah</th><th></th></tr></thead><tbody>' +
       (s.payouts.map((p) => '<tr><td>' + esc(tglShortID(p.tanggal)) + '</td><td>' + esc(p.no_unit || '—') + '</td><td>' + esc(p.catatan || '') + '</td><td class="r">' + rp(p.jumlah) + '</td><td class="r"><button type="button" class="link del" data-undo="' + p.id + '">Batalkan</button></td></tr>').join('') || '<tr><td colspan="5" class="hint">Belum ada pencairan.</td></tr>') + '</tbody></table>' +
       '<div class="pr-acts"><button type="button" class="ghost" data-pay="' + s.id + '">Cairkan komisi</button><button type="button" class="ghost" data-sedit="' + s.id + '">Ubah sales</button></div>';

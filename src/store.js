@@ -1122,6 +1122,7 @@ async function addKas(f, user) {
   const k = K(), jenis = str(f.jenis), kategori = str(f.kategori), jumlah = int(f.jumlah);
   if (!['masuk', 'keluar'].includes(jenis)) throw new HttpError(422, 'Pilih pemasukan atau pengeluaran.');
   if (!k.kategoriOK(jenis, kategori)) throw new HttpError(422, 'Kategori tidak sesuai. Komisi dan pengembalian dicatat dari menu masing-masing, dan termin kontraktor dari SPK.');
+  if (kategori === 'penjualan') throw new HttpError(422, 'Penjualan unit tercatat otomatis dari kwitansi. Buat kwitansinya, jangan dicatat dua kali.');
   if (['komisi', 'pengembalian', 'kontraktor'].includes(kategori)) throw new HttpError(422, 'Kategori itu terisi otomatis dari menu Komisi, Pembatalan, atau SPK; jangan dicatat dua kali.');
   if (!jumlah || jumlah <= 0) throw new HttpError(422, 'Jumlah harus lebih dari 0.');
   return db.tx(async (c) => {

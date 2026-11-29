@@ -874,6 +874,7 @@ test('finance: cash from receipts, commission and refunds is read in; manual lin
   assert.equal((await kas({ jenis: 'keluar', kategori: 'material', jumlah: 0 })).status, 422);
   assert.equal((await kas({ jenis: 'keluar', kategori: 'penjualan', jumlah: 1000 })).status, 422, 'wrong direction');
   assert.equal((await kas({ jenis: 'keluar', kategori: 'komisi', jumlah: 1000 })).status, 422, 'would count twice');
+  assert.equal((await kas({ jenis: 'masuk', kategori: 'penjualan', jumlah: 1000 })).status, 422, 'unit sales come from receipts only');
   assert.equal((await kas({ jenis: 'keluar', kategori: 'material', jumlah: 1000, no_unit: 'NOPE' })).status, 422);
   const m1 = await kas({ jenis: 'keluar', kategori: 'material', jumlah: 1500000, pihak: 'TB Maju', keterangan: 'Semen', no_unit: 'ku-1' });
   assert.equal(m1.status, 200); const mid = (await m1.json()).id;
