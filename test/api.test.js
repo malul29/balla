@@ -946,3 +946,13 @@ test('an inactive sales person cannot go on a new document, but an existing docu
   const open = await (await call('GET', `/api/documents/${made.id}`, { as: 'boss' })).json();
   assert.equal((await call('PUT', `/api/documents/${made.id}`, { as: 'boss', body: { ...open.data, nama: 'Budi Santoso' } })).status, 200);
 });
+
+test('a unit paid after its SKU can still get its SPU, and stays sold', async () => {
+  await call('POST', '/api/units', { as: 'boss', body: { units: [{ no_unit: 'Z-03', type: 'Deluxe' }] } });
+  assert.equal((await call('POST', '/api/surat-konfirmasi', { as: 'boss', body: await sku('boss', { noUnit: 'Z-03' }) })).status, 200);
+  assert.equal((await call('POST', '/api/kwitansi', { as: 'boss', body: kwDoc({ noUnit: 'Z-03' }) })).status, 200);
+  let u = await unitOf('boss', 'Z-03'); assert.equal(u.status, 'terjual'); assert.equal(u.booking_jenis, 'surat-konfirmasi');
+  assert.equal((await call('POST', '/api/surat-pemesanan', { as: 'boss', body: await sku('boss', { noUnit: 'Z-03' }) })).status, 200);
+  u = await unitOf('boss', 'Z-03'); assert.equal(u.status, 'terjual', 'the SPU does not step a sold unit back'); assert.equal(u.booking_jenis, 'surat-pemesanan');
+  assert.equal((await call('POST', '/api/surat-pemesanan', { as: 'boss', body: await sku('boss', { noUnit: 'Z-03' }) })).status, 409, 'a second SPU on a sold unit is still refused');
+});

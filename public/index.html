@@ -2111,11 +2111,12 @@ function fillUnitLists() {
     const f = document.getElementById(id), inp = pick(f); if (!inp) return;
     let dl = document.getElementById('dl-' + id);
     if (!dl) { dl = document.createElement('datalist'); dl.id = 'dl-' + id; document.body.append(dl); inp.setAttribute('list', dl.id); inp.setAttribute('autocomplete', 'off'); }
-    // Units already ordered ('dipesan') come first, then the free ones; sold units are left out.
-    // SKU/SPU are narrowed to the chosen type.
+    // Units already ordered come first, then the free ones. Sold units are left out, except on receipts
+    // and on the SPU when the unit so far only has an SKU. SKU/SPU are narrowed to the chosen type.
     const type = id === 'kw' ? '' : (f.querySelector('[name=type]').value || '');
-    const rank = (u) => (u.status === 'dipesan' ? 0 : 1);
-    const list = units.filter((u) => u.status !== 'terjual' && (!type || u.type === type)).map((u, i) => [u, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+    const rank = (u) => (u.status === 'tersedia' ? 1 : 0);
+    const open = (u) => u.status !== 'terjual' || id === 'kw' || (id === 'su' && u.booking_jenis === 'surat-konfirmasi');
+    const list = units.filter((u) => open(u) && (!type || u.type === type)).map((u, i) => [u, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
     dl.innerHTML = list
       .map((u) => '<option value="' + esc(u.no_unit) + '">' + esc(u.type + (u.status !== 'tersedia' ? ' · ' + u.status : '') + (u.pemesan ? ' (' + u.pemesan + ')' : '')) + '</option>').join('');
     inp.placeholder = type ? 'Pilih unit ' + type : '';

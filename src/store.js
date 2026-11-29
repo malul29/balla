@@ -35,6 +35,10 @@ const unitBusyMessage = (u) => `Unit ${u.no_unit} sudah berstatus "${u.status}"$
 const lockUnit = async (c, no) => (str(no) ? (await c.query('SELECT * FROM units WHERE lower(no_unit) = lower($1) FOR UPDATE', [str(no)])).rows[0] || null : null);
 // SKU/SPU reserve a unit ("dipesan"); a Kwitansi marks it "terjual".
 const statusFor = (jenis) => (jenis === 'kwitansi' ? 'terjual' : 'dipesan');
+// A unit paid for after its SKU is already "terjual", but the SPU that follows the SKU must still be issuable.
+const skuOnly = async (c, unit) => (await c.query(
+  "SELECT jenis FROM documents WHERE jenis IN ('surat-konfirmasi','surat-pemesanan') AND lower(no_unit) = lower($1) ORDER BY id DESC LIMIT 1",
+  [unit.no_unit])).rows[0]?.jenis === 'surat-konfirmasi';
 
 // Checks the uploads named in doc.files belong to this document (or are fresh ones from this user).
 async function claimFiles(c, jenis, doc, user, attached = {}) {
@@ -64,7 +68,7 @@ async function createDocument(jenis, data, user, render) {
   assertComplete(jenis, data);
   return db.tx(async (c) => {
     const unit = HOLDS_UNIT.has(jenis) ? await lockUnit(c, data.noUnit) : null;
-    if (unit && jenis !== 'kwitansi' && unit.status === 'terjual') throw new HttpError(409, unitBusyMessage(unit));
+    if (unit && jenis !== 'kwitansi' && unit.status === 'terjual' && !(jenis === 'surat-pemesanan' && await skuOnly(c, unit))) throw new HttpError(409, unitBusyMessage(unit));
     const no = await numbering.take(c, data.tanggal);
     const doc = { ...data, no };
     if (unit) doc.noUnit = unit.no_unit; // canonical spelling from stock
@@ -77,7 +81,7 @@ async function createDocument(jenis, data, user, render) {
     const id = ins.rows[0].id;
     await attachFiles(c, id, doc.files);
     if (unit) {
-      const next = jenis === 'kwitansi' && unit.status === 'terjual' ? unit.status : statusFor(jenis); // never step a sold unit back
+      const next = unit.status === 'terjual' ? unit.status : statusFor(jenis); // never step a sold unit back
       const keepOwner = jenis === 'kwitansi' && unit.status === 'terjual';
       await c.query('UPDATE units SET status=$1, pemesan=$2, doc_no=$3, updated_by=$4, updated_at=now() WHERE id=$5',
         [next, keepOwner ? unit.pemesan : (str(doc[WHO[jenis]]) || unit.pemesan), keepOwner ? unit.doc_no : no, user.id, unit.id]);
@@ -179,10 +183,10 @@ const listUnits = async () => (await db.query(
   `SELECT u.id, u.no_unit, u.type, u.luas_tanah, u.harga, u.status, u.pemesan, u.doc_no,
           COALESCE(NULLIF(b.nama, ''), NULLIF(u.pemesan, '')) AS pemesan_terakhir,
           CASE WHEN b.data->>'harga' ~ '^[0-9]+$' THEN (b.data->>'harga')::bigint END AS nilai,
-          b.no AS booking_no, b.tanggal AS booking_tanggal
+          b.no AS booking_no, b.tanggal AS booking_tanggal, b.jenis AS booking_jenis
    FROM units u
    LEFT JOIN LATERAL (
-     SELECT d.nama, d.no, d.tanggal, d.data FROM documents d
+     SELECT d.nama, d.no, d.tanggal, d.data, d.jenis FROM documents d
      WHERE d.jenis IN ('surat-konfirmasi', 'surat-pemesanan') AND lower(d.no_unit) = lower(u.no_unit)
      ORDER BY d.id DESC LIMIT 1) b ON u.status <> 'tersedia'
    ORDER BY u.type, u.no_unit`)).rows;
