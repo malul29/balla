@@ -35,6 +35,21 @@ test('payment attachment follows each letter for both unit documents', async () 
         }
       }
     }
-    assert.equal(Schedule.hasAttachment({ blank: true, cara: { tipe: 'kpr' } }), false);
+    assert.equal(Schedule.hasAttachment({ blank: true }), false);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('blank unit letters: per payment method, empty schedule lines up to the maximum', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'balla-blank-test-'));
+  const text = async (buf) => { const f = path.join(dir, 'b.docx'); fs.writeFileSync(f, await buf); return execFileSync('unzip', ['-p', f, 'word/document.xml'], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }); };
+  try {
+    const none = await text(docs.suratKonfirmasiKosong());
+    assert.ok(none.includes('☐ Tunai Keras') && none.includes('☐ KPR') && !none.includes('LAMPIRAN JADWAL PEMBAYARAN'));
+    const keras = await text(docs.suratPemesananKosong('tunai-keras'));
+    assert.ok(keras.includes('dilunasi paling lambat') && !keras.includes('pelunasan melalui KPR') && !keras.includes('☐ Tunai'));
+    const kpr = (await text(docs.suratKonfirmasiKosong('kpr'))).split('</w:sectPr>')[1];
+    assert.ok(kpr.includes('LAMPIRAN JADWAL PEMBAYARAN') && kpr.includes('Uang Muka 12') && kpr.includes('Pelunasan KPR') && !kpr.includes('Uang Muka 1/'));
+    const bertahap = (await text(docs.suratPemesananKosong('tunai-bertahap'))).split('</w:sectPr>')[1];
+    assert.ok(bertahap.includes('Angsuran 10') && !bertahap.includes('Angsuran 11') && !bertahap.includes('Reservasi'));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

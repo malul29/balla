@@ -206,7 +206,10 @@ test('unit flow: SKU marks the unit dipesan, Kwitansi marks it terjual, later re
   await call('POST', `/api/units/${a1.id}`, { as: 'boss', body: { status: 'tersedia' } });
 
   const start = Number((await nextNo('boss')).slice(0, 3));
-  let r = await call('POST', '/api/surat-konfirmasi', { as: 'sales1', body: await sku('sales1', { noUnit: 'a-01' }) });
+  // staff may only pick a registered sales person; the spelling follows the list
+  assert.equal((await call('POST', '/api/surat-konfirmasi', { as: 'sales1', body: await sku('sales1', { noUnit: 'a-01', sales: 'Tono' }) })).status, 422);
+  assert.ok([200, 409].includes((await call('POST', '/api/komisi/sales', { as: 'boss', body: { nama: 'Sari' } })).status)); // may already exist from an admin's document
+  let r = await call('POST', '/api/surat-konfirmasi', { as: 'sales1', body: await sku('sales1', { noUnit: 'a-01', sales: 'sARI' }) });
   assert.equal(r.status, 200);
   const created = await r.json();
   assert.equal(Number(created.no.slice(0, 3)), start);
@@ -276,6 +279,9 @@ test('admin edits unit details in any status; staff cannot', async () => {
   const after = await unitOf('boss', 'A-03'); assert.equal(after.type, 'Deluxe'); assert.equal(after.harga, 900000000);
   assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { no_unit: 'a-01' } })).status, 409);
   assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { no_unit: 'A-03B' } })).status, 200);
+  // a free unit that already has documents keeps its number, so those records still find it
+  const a2 = await unitOf('boss', 'A-02'); await call('POST', `/api/units/${a2.id}`, { as: 'boss', body: { status: 'tersedia' } });
+  assert.equal((await call('POST', `/api/units/${a2.id}`, { as: 'boss', body: { no_unit: 'A-02X' } })).status, 400);
   await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { status: 'dipesan' } });
   assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'boss', body: { no_unit: 'A-03C' } })).status, 400);
   assert.equal((await call('POST', `/api/units/${a3.id}`, { as: 'sales1', body: { harga: 1 } })).status, 403);
@@ -378,6 +384,10 @@ test('blank receipt: a printable PDF, no number used, nothing stored', async () 
   assert.match(r.headers.get('content-disposition'), /^inline;/);
   assert.equal((await r.arrayBuffer()).byteLength > 1000, true);
   assert.match((await call('GET', '/api/kwitansi-kosong.pdf?download=1', { as: 'sales1' })).headers.get('content-disposition'), /^attachment; filename="Kwitansi_Kosong\.pdf"/);
+  const sku = await call('GET', '/api/surat-konfirmasi-kosong.pdf?cara=kpr&download=1', { as: 'sales1' });
+  assert.equal(sku.status, 200); assert.match(sku.headers.get('content-disposition'), /filename="SKU_Kosong_kpr\.pdf"/);
+  for (const p of ['/api/surat-pemesanan-kosong.pdf', '/api/tanda-terima-kosong.pdf']) assert.equal((await call('GET', p, { as: 'sales1' })).status, 200, p);
+  assert.equal((await call('GET', '/api/surat-pemesanan-kosong.pdf?cara=x', { as: 'sales1' })).status, 400);
   assert.equal(await nextNo('boss'), before, 'no document number is consumed');
   assert.equal((await (await call('GET', '/api/documents', { as: 'boss' })).json()).total, n, 'nothing is stored');
 });
@@ -590,10 +600,6 @@ test('prospects: staff work the pipeline, admin converts to an order and commiss
   assert.equal((await boss('POST', '/api/komisi/sales', { nama: 'budi' })).status, 409, 'same name twice');
   assert.equal((await boss('POST', '/api/komisi/sales', { nama: 'Z', rate: 120 })).status, 422);
   assert.ok((await (await staff('GET', '/api/prospek/sales')).json()).some((x) => x.nama === 'Budi'), 'staff see names only');
-  // staff can add a name quickly; the same name (any case) returns the existing entry, and a blank one is refused
-  const q1 = await (await staff('POST', '/api/prospek/sales', { nama: 'Wati' })).json();
-  assert.equal((await (await staff('POST', '/api/prospek/sales', { nama: 'wati' })).json()).id, q1.id);
-  assert.equal((await staff('POST', '/api/prospek/sales', { nama: ' ' })).status, 422);
 
   assert.equal((await staff('POST', '/api/prospek', { nama: '' })).status, 422);
   assert.equal((await staff('POST', '/api/prospek', { nama: 'Dewi', tahap: 'deal' })).status, 422, 'deal only by linking a unit');
@@ -927,4 +933,15 @@ test('notifications are scoped to the user and point to actionable work', async 
   assert.ok(staff.items.some((n) => n.title === 'Tindak lanjut prospek terlambat'));
   assert.ok(staff.items.some((n) => n.title === 'Stok material habis'));
   assert.ok(!staff.items.some((n) => ['Tagihan terlambat', 'Termin SPK terlambat', 'Pengembalian menunggu diproses'].includes(n.title)), 'staff must not receive finance notifications');
+});
+
+test('an inactive sales person cannot go on a new document, but an existing document keeps the name', async () => {
+  await call('POST', '/api/units', { as: 'boss', body: { units: [{ no_unit: 'Z-01', type: 'Deluxe' }, { no_unit: 'Z-02', type: 'Deluxe' }] } });
+  const salesId = (await (await call('POST', '/api/komisi/sales', { as: 'boss', body: { nama: 'Wati' } })).json()).id;
+  const made = await (await call('POST', '/api/surat-konfirmasi', { as: 'sales1', body: await sku('sales1', { noUnit: 'Z-01', sales: 'Wati' }) })).json();
+  assert.equal((await call('PUT', `/api/komisi/sales/${salesId}`, { as: 'boss', body: { aktif: false } })).status, 200);
+  assert.equal((await call('POST', '/api/surat-konfirmasi', { as: 'sales1', body: await sku('sales1', { noUnit: 'Z-02', sales: 'Wati' }) })).status, 422);
+  assert.equal((await call('POST', '/api/surat-konfirmasi', { as: 'boss', body: await sku('boss', { noUnit: 'Z-02', sales: 'wati' }) })).status, 422, 'admin does not re-register it');
+  const open = await (await call('GET', `/api/documents/${made.id}`, { as: 'boss' })).json();
+  assert.equal((await call('PUT', `/api/documents/${made.id}`, { as: 'boss', body: { ...open.data, nama: 'Budi Santoso' } })).status, 200);
 });

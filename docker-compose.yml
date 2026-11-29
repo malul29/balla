@@ -1,4 +1,6 @@
-# Production stack: PostgreSQL + the app (Standalone on custom port).
+# Production stack: PostgreSQL + the app + Caddy (automatic HTTPS).
+# Only Caddy is reachable from outside: the app trusts one proxy hop for the client IP (login lock),
+# so it must never be published directly.
 # Usage: cp .env.example .env  →  edit .env  →  docker compose up -d --build
 name: balla
 
@@ -32,9 +34,27 @@ services:
       PORT: "3000"
     volumes:
       - ./data:/app/data:ro     # only used by the one-time SQLite import
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
     ports:
-      - "3001:3000"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Isi DOMAIN di file .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
 

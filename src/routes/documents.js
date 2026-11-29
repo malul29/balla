@@ -65,12 +65,25 @@ r.get('/syarat-pesanan.pdf', async (req, res) => {
 // What a unit still owes on its schedule: lets the receipt form offer the amount and what it is for.
 r.get('/kwitansi-saran', async (req, res) => res.json({ unit: await store.jadwalUnit(String(req.query.unit || '')) }));
 
-// Blank receipt to fill in by hand: like the terms sheet it is not numbered and not stored.
-let blankKwitansiPdf = null;
-r.get('/kwitansi-kosong.pdf', async (req, res) => {
-  blankKwitansiPdf ||= await pdf.docxToPdf(await docs.kwitansiKosong());
-  sendFile(res, blankKwitansiPdf, 'Kwitansi_Kosong.pdf', 'application/pdf', !req.query.download);
-});
+// Blank forms to fill in by hand: like the terms sheet they are not numbered and not stored.
+// Rendered once per form (and payment method), then served from memory: at most 10 small PDFs.
+const BLANK = {
+  'kwitansi-kosong': [() => docs.kwitansiKosong(), 'Kwitansi_Kosong'],
+  'tanda-terima-kosong': [() => docs.tandaTerimaKosong(), 'Tanda_Terima_Kosong'],
+  'surat-konfirmasi-kosong': [(cara) => docs.suratKonfirmasiKosong(cara), 'SKU_Kosong'],
+  'surat-pemesanan-kosong': [(cara) => docs.suratPemesananKosong(cara), 'SPU_Kosong'],
+};
+const CARA = ['', 'tunai-keras', 'tunai-bertahap', 'kpr'];
+const blankPdfs = new Map();
+for (const [path, [make, file]] of Object.entries(BLANK)) {
+  r.get(`/${path}.pdf`, async (req, res) => {
+    const cara = make.length ? String(req.query.cara || '') : ''; // only the unit letters take a payment method
+    if (!CARA.includes(cara)) throw new auth.HttpError(400, 'Cara pembayaran tidak dikenal.');
+    const key = path + ':' + cara;
+    if (!blankPdfs.has(key)) blankPdfs.set(key, await pdf.docxToPdf(await make(cara)));
+    sendFile(res, blankPdfs.get(key), `${file}${cara ? '_' + cara : ''}.pdf`, 'application/pdf', !req.query.download);
+  });
+}
 
 // Create a numbered document. Returns where to fetch its PDF; the PDF itself is made right
 // after the database commit so a slow conversion never holds the numbering lock.

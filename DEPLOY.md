@@ -55,6 +55,8 @@ Backup harian disimpan di `backups/` (30 hari terakhir). **Salin folder itu ke t
 Pulihkan: `./deploy/restore.sh backups/sultana-YYYY-MM-DD-HHMM.sql.gz`
 
 ## 5. Update aplikasi
+
+Dari versi yang membuka aplikasi di port 3001 (tanpa Caddy): isi `DOMAIN` di `.env`, pastikan port 80/443 terbuka dan DNS sudah ke server, lalu buka aplikasi lewat `https://<domain>` — `http://IP:3001` tidak dipakai lagi.
 ```bash
 cd /opt/sultana
 # salin kode terbaru, lalu:
@@ -79,6 +81,7 @@ docker compose restart app
 
 ## Catatan keamanan
 - Database tidak dibuka ke internet (tanpa `ports`); hanya container app yang dapat mengaksesnya.
+- Aplikasi juga tidak dibuka langsung: hanya Caddy yang meneruskan ke port 3000. Jangan menambahkan `ports` pada service app — kunci login membaca IP dari proxy, dan akses langsung lewat HTTP membuat kunci itu bisa diakali serta cookie login tidak tersimpan.
 - Password disimpan ter-hash (scrypt); sesi memakai cookie `HttpOnly`, `Secure`, `SameSite=Lax`; login dikunci 15 menit setelah 5 kali gagal.
 - Jangan menaruh file `.env` di tempat yang dapat diakses orang lain.
 
@@ -92,28 +95,3 @@ npm run dev        # PostgreSQL bawaan + aplikasi di http://localhost:3000  (log
 npm test           # tes otomatis terhadap PostgreSQL asli (tes PDF dilewati bila LibreOffice tidak ada)
 ```
 
----
-
-# Deploy dengan Coolify
-
-Coolify sudah mengurus domain + HTTPS (Traefik), jadi pakai **`docker-compose.coolify.yml`** (tanpa Caddy).
-
-1. **Simpan kode di Git** (repo privat GitHub/GitLab). Folder `app` adalah root repo; `.gitignore` sudah mengecualikan `node_modules`, `data/pg-dev`, `.env`.
-2. Di Coolify: **Projects → + New → Resource → Private Repository** (GitHub App atau Deploy Key) → pilih repo & branch.
-3. **Build Pack: Docker Compose**, *Docker Compose Location*: `/docker-compose.coolify.yml`.
-4. **Environment Variables**: isi `ADMIN_USERNAME`, `ADMIN_PASSWORD` (min. 8 karakter), opsional `ADMIN_NAME`. Password database dibuat otomatis oleh Coolify (`SERVICE_PASSWORD_POSTGRES`).
-5. **Domain**: pada service **app** isi `https://desk.domain-anda.co.id:3000` (DNS A record harus sudah ke IP server). Service **db** tidak diberi domain.
-6. **Deploy**. Build pertama ±5–10 menit (memasang LibreOffice).
-7. Stok unit terisi otomatis saat aplikasi pertama kali menyala: 36 unit, semuanya *tersedia* (log: "Stok unit awal dibuat"). Tidak ada yang perlu dijalankan. `node scripts/seed-units.js` hanya untuk menambahkan kembali unit yang hilang secara manual.
-8. **Backup harian ke backup storage** (di server, lewat SSH; ganti `/mnt/backup` dengan lokasi backup storage Anda, cek dengan `df -h`). Nama container database di Coolify berawalan `db-`:
-   ```
-   mkdir -p /mnt/backup/sultana
-   crontab -e
-   ```
-   tambahkan baris:
-   ```
-   0 2 * * * docker exec $(docker ps -qf name=^db- | head -1) pg_dump -U sultana --no-owner sultana | gzip > /mnt/backup/sultana/sultana-$(date +\%F).sql.gz && find /mnt/backup/sultana -name '*.sql.gz' -mtime +30 -delete
-   ```
-   Jika ada lebih dari satu container berawalan `db-`, ganti `$(docker ps …)` dengan nama container yang tampil di Coolify.
-
-Catatan memori: Coolify sendiri memakai ±0,7–1 GB RAM. Di VPS 2 GB, **aktifkan swap 2 GB** dan biarkan `PDF_WORKERS=1`.

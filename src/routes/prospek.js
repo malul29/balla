@@ -9,7 +9,6 @@ const id = (req) => { if (!/^\d+$/.test(req.params.id)) throw new auth.HttpError
 // Prospects are the sales team's daily work: every signed-in user. Turning one into an order (commission) is admin only.
 r.get('/', async (_req, res) => res.json(await store.listProspects()));
 r.get('/sales', async (_req, res) => res.json(await store.listSalesNames()));
-r.post('/sales', async (req, res) => res.json(await store.quickAddSales(req.body?.nama, req.user)));
 r.post('/', async (req, res) => res.json(await store.createProspect(req.body || {}, req.user)));
 r.put('/:id', async (req, res) => res.json(await store.updateProspect(id(req), req.body || {}, req.user)));
 r.patch('/:id/tahap', async (req, res) => {

@@ -74,3 +74,24 @@ test('unit preview includes payment attachment and escaped multiline notes only 
     }
   }
 });
+
+test('document Sales is a dropdown of registered sales; an older name stays; only admin can add', async () => {
+  const { JSDOM } = await import('jsdom');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const dom = new JSDOM(html);
+  for (const form of ['sk', 'su']) assert.equal(dom.window.document.querySelector(`#${form} [name="sales"]`).tagName, 'SELECT', form);
+  const start = html.indexOf('function fillSalesSelect(');
+  const code = html.slice(start, html.indexOf('\n}\n', start) + 2);
+  const escape = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+  const ctx = vm.createContext({ SALES_NAMES: [{ nama: 'Andi' }, { nama: 'Sari' }], ME: { role: 'staff' }, esc: escape });
+  vm.runInContext(code, ctx);
+  const sel = () => new JSDOM('<select name="sales"></select>').window.document.querySelector('select');
+  const values = (s) => [...s.options].map((o) => o.value);
+
+  let s = sel(); ctx.fillSalesSelect(s, 'sari');
+  assert.deepEqual(values(s), ['', 'Andi', 'Sari']); assert.equal(s.value, 'Sari', 'case-insensitive, list spelling');
+  s = sel(); ctx.fillSalesSelect(s, 'Lama');
+  assert.deepEqual(values(s), ['', 'Andi', 'Sari', 'Lama']); assert.equal(s.value, 'Lama', 'name on an older document is kept');
+  ctx.ME = { role: 'admin' }; s = sel(); ctx.fillSalesSelect(s, '');
+  assert.equal(values(s).at(-1), '__new'); assert.equal(s.value, '');
+});

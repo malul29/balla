@@ -117,7 +117,7 @@ Ringkasan penjualan dan stok: total penjualan, terjual dan dipesan, uang masuk (
 | **Data** | PostgreSQL. Isian dokumen disimpan utuh (JSON), PDF dan berkas unggahan disimpan di database. Migrasi otomatis dan terkunci saat aplikasi menyala |
 | **Dokumen** | Word dibuat dengan `docx`, PDF dikonversi dengan LibreOffice. Hasil mengikuti template: font, kertas, dan tata letak |
 | **Kinerja** | Konversi PDF dibatasi (bawaan 1 pekerja pada server 2 GB). Pembuatan satu dokumen sekitar 1–2 detik |
-| **Penyebaran** | Docker (aplikasi, database, Caddy untuk HTTPS otomatis) atau Coolify. Bisa diakses langsung lewat IP untuk uji. Panduan di `DEPLOY.md` |
+| **Penyebaran** | Docker (aplikasi, database, Caddy untuk HTTPS otomatis). Panduan di `DEPLOY.md` |
 | **Cadangan** | Skrip backup dan restore tersedia. Wajib dijadwalkan karena database memuat KTP dan NPWP pemesan |
 | **Kualitas** | 42 tes otomatis (server, aturan jadwal, penomoran, stok awal). Tampilan belum punya tes otomatis |
 | **Peramban** | Chrome, Edge, Safari, dan Firefox versi terbaru |
@@ -171,5 +171,5 @@ Tes tampilan otomatis, memecah `public/index.html` (sekitar 3.000 baris), pembat
 | Kehilangan data KTP dan NPWP bila server atau database rusak | Backup terjadwal dan uji pemulihan |
 | Kebocoran data pribadi | Akses berperan, login wajib, HTTPS lewat domain, jangan membuka port 3000 ke internet |
 | Hasil cetak berbeda dari template di Word | Tata letak dibuat dan diuji lewat konversi PDF. Perbedaan font di Word masih mungkin |
-| Server 2 GB bersama Coolify kehabisan memori saat membuat PDF | Swap 2 GB dan satu pekerja PDF |
+| Server 2 GB kehabisan memori saat membuat PDF | Swap 2 GB dan satu pekerja PDF |
 | Pembayaran tidak tercatat per jadwal, sehingga laporan tagihan belum bisa | Tingkat 2 pada rencana pengembangan |
